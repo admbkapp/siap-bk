@@ -171,6 +171,50 @@
             }, immediate ? 50 : 5000);
         }
 
+        // === Typing-aware render guard ===
+        // Saat user sedang fokus di input/select/textarea, re-render akan mengganggu
+        // (kursor hilang, ketikan ter-reset). Kita tunda re-render sampai user selesai.
+        let pendingRenderTimer = null;
+        let pendingRenderAfterLoad = null; // callback yang akan dijalankan setelah fokus hilang
+
+        function isUserEditing() {
+            const el = document.activeElement;
+            if (!el) return false;
+            const tag = (el.tagName || '').toLowerCase();
+            // Cek apakah sedang fokus di input/select/textarea dan BUKAN di dalam modal terbuka
+            // (modal terbuka juga punya input, tapi re-render pada modal biasanya tidak masalah
+            // karena modal di-render ulang juga). Untuk amannya, kita anggap semua input fokus = editing.
+            if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+            if (el.isContentEditable) return true;
+            return false;
+        }
+
+        // Jalankan fn (biasanya renderMainApp) sekarang bila user tidak sedang editing,
+        // atau tunda sampai tidak ada field yang fokus (polling tiap 300ms).
+        function safeRender(fn) {
+            // Selalu simpan fn terbaru (overwrite) supaya hanya render terbaru yang dijalankan.
+            pendingRenderAfterLoad = fn;
+            if (pendingRenderTimer) clearTimeout(pendingRenderTimer);
+            if (!isUserEditing()) {
+                // Aman render sekarang.
+                const f = pendingRenderAfterLoad;
+                pendingRenderAfterLoad = null;
+                if (typeof f === 'function') f();
+            } else {
+                // Tunda, polling sampai user selesai mengedit.
+                pendingRenderTimer = setTimeout(function checkAgain() {
+                    if (!isUserEditing()) {
+                        const f = pendingRenderAfterLoad;
+                        pendingRenderAfterLoad = null;
+                        pendingRenderTimer = null;
+                        if (typeof f === 'function') f();
+                    } else {
+                        pendingRenderTimer = setTimeout(checkAgain, 300);
+                    }
+                }, 300);
+            }
+        }
+
         // Tarik data terbaru dari Supabase
         async function loadStateFromSupabase(showAlert = false) {
             if (!isSupabaseConfigured() || !sbClient) {
@@ -242,7 +286,8 @@
                 isApplyingRemoteUpdate = false;
                 applyTheme();
                 if (appState.currentUser && typeof renderMainApp === 'function') {
-                    renderMainApp();
+                    // Pakai safeRender agar re-render tidak mengganggu user yang sedang mengetik.
+                    safeRender(renderMainApp);
                 }
                 if (showAlert) alert('Data berhasil dimuat dari Supabase!');
             } catch (err) {
