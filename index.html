@@ -91,6 +91,27 @@
         #moduleContent { border-top: 1px solid rgba(148, 163, 184, 0.25); }
         /* Lebar konten utama fleksibel */
         .content-flex { width: 100%; max-width: 100%; }
+
+        /* === MODAL RESPONSIVE DI HP === */
+        /* Semua modal-box (div dalam modal) jadi lebar fleksibel & bisa scroll di HP */
+        @media (max-width: 767px) {
+            .fixed.inset-0 > div[class*="rounded-2xl"] {
+                max-width: 95vw !important;
+                max-height: 90vh !important;
+                overflow-y: auto !important;
+                padding: 1rem !important;
+                margin: 0 2.5vw !important;
+            }
+            /* Form di dalam modal: input penuh, label tidak terpotong */
+            .fixed.inset-0 form input,
+            .fixed.inset-0 form select,
+            .fixed.inset-0 form textarea {
+                font-size: 16px !important; /* cegah zoom iOS */
+            }
+            .fixed.inset-0 form label {
+                white-space: normal !important;
+            }
+        }
     </style>
 </head>
 <body class="h-full bg-slate-100 text-slate-800 antialiased selection:bg-navy-600 selection:text-white">
@@ -185,7 +206,7 @@
         // Otomatis simpan ke LocalStorage + Real-Time ke Supabase untuk semua akun.
         // Setiap perubahan data (input ketik, tambah/hapus/edit) memanggil saveState(),
         // sehingga data otomatis tersimpan ke database tanpa perlu klik tombol Simpan.
-        function saveState( = false) {
+        function saveState(immediate = false) {
             localStorage.setItem(DB_KEY, JSON.stringify(appState));
 
             if (isApplyingRemoteUpdate || !isSupabaseConfigured() || !sbClient) return;
@@ -215,7 +236,7 @@
                 } catch (err) {
                     console.error('Error saat auto-sync Supabase:', err);
                 }
-            }, immediate ? 50 : 5000);
+            }, immediate ? 50 : 2000);
         }
 
         // === Typing-aware render guard ===
@@ -494,12 +515,12 @@
                 logoRight: ''
             },
             students: [
-                { id: 'std-1', nisn: '0090007801', name: 'Ardita Naraya Pratama', gender: 'Laki-laki', className: 'X-1', status: 'aktif', year: '2025/2026' },
-                { id: 'std-2', nisn: '0090007802', name: 'Kemala Pradnya Wijaya', gender: 'Perempuan', className: 'X-1', status: 'aktif', year: '2025/2026' },
-                { id: 'std-3', nisn: '0080007803', name: 'Bintang Mahesa Putra', gender: 'Laki-laki', className: 'XI-IPA-1', status: 'aktif', year: '2025/2026' },
-                { id: 'std-4', nisn: '0080007804', name: 'Citra Ningrum Anggita', gender: 'Perempuan', className: 'XI-IPS-1', status: 'aktif', year: '2025/2026' },
-                { id: 'std-5', nisn: '0070007805', name: 'Dwikarna Sadewa Adhi', gender: 'Laki-laki', className: 'XII-IPA-1', status: 'aktif', year: '2025/2026' },
-                { id: 'std-6', nisn: '0070007806', name: 'Elina Saraswati Dewi', gender: 'Perempuan', className: 'XII-IPS-1', status: 'aktif', year: '2025/2026' }
+                { id: 'std-1', nisn: '0090007801', name: 'Ardita Naraya Pratama', gender: 'Laki-laki', className: 'X-1', status: 'aktif', year: '2025/2026', birthDate: '2009-03-15', parentName: 'Bpk. Pratama Adinegoro', parentPhone: '081234567801', photo: '' },
+                { id: 'std-2', nisn: '0090007802', name: 'Kemala Pradnya Wijaya', gender: 'Perempuan', className: 'X-1', status: 'aktif', year: '2025/2026', birthDate: '2009-07-22', parentName: 'Ibu. Wijaya Sagara', parentPhone: '081234567802', photo: '' },
+                { id: 'std-3', nisn: '0080007803', name: 'Bintang Mahesa Putra', gender: 'Laki-laki', className: 'XI-IPA-1', status: 'aktif', year: '2025/2026', birthDate: '2008-01-10', parentName: 'Bpk. Mahesa Anggara', parentPhone: '081234567803', photo: '' },
+                { id: 'std-4', nisn: '0080007804', name: 'Citra Ningrum Anggita', gender: 'Perempuan', className: 'XI-IPS-1', status: 'aktif', year: '2025/2026', birthDate: '2008-05-18', parentName: 'Ibu. Ningrum Laksmi', parentPhone: '081234567804', photo: '' },
+                { id: 'std-5', nisn: '0070007805', name: 'Dwikarna Sadewa Adhi', gender: 'Laki-laki', className: 'XII-IPA-1', status: 'aktif', year: '2025/2026', birthDate: '2007-09-30', parentName: 'Bpk. Sadewa Adhi', parentPhone: '081234567805', photo: '' },
+                { id: 'std-6', nisn: '0070007806', name: 'Elina Saraswati Dewi', gender: 'Perempuan', className: 'XII-IPS-1', status: 'aktif', year: '2025/2026', birthDate: '2007-11-12', parentName: 'Ibu. Saraswati Dewi', parentPhone: '081234567806', photo: '' }
             ],
             attendanceRecords: {
                 '0090007801_September': { s: 1, i: 0, a: 0, b: 0, totalDays: 20 },
@@ -717,6 +738,16 @@
             tableFilters.search = val;
             tableFilters.currentPage = 1;
             loadModule(currentModule, currentSubMenu);
+            // Setelah re-render, fokus kembali ke search input dengan kursor di akhir
+            // agar user bisa terus mengetik tanpa klik ulang.
+            requestAnimationFrame(() => {
+                const input = document.getElementById('tblSearchInput');
+                if (input) {
+                    input.focus();
+                    const len = input.value.length;
+                    input.setSelectionRange(len, len);
+                }
+            });
         }
 
         function handleTableClassFilter(val) {
@@ -1126,7 +1157,12 @@
                     <!-- Main Content -->
                     <main id="mainContent" class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 md:pt-0 pt-14">
                         <header id="pageHeader" class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 md:px-6 py-3 md:py-4 flex items-center justify-between shrink-0 shadow-sm transition-colors">
-                            <h2 id="moduleTitle" class="text-base md:text-xl font-bold text-slate-900 dark:text-white">Dashboard Utama</h2>
+                            <div class="flex items-center space-x-2 md:space-x-3">
+                                <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition text-slate-600 dark:text-slate-300" title="Ganti tema gelap/terang">
+                                    <i data-lucide="${appState.settings.theme === 'dark' ? 'sun' : 'moon'}" class="w-5 h-5"></i>
+                                </button>
+                                <h2 id="moduleTitle" class="text-base md:text-xl font-bold text-slate-900 dark:text-white">Dashboard Utama</h2>
+                            </div>
                             <div class="flex items-center space-x-2 md:space-x-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
                                 <span class="px-2 md:px-3 py-1 bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-lg truncate max-w-[120px] md:max-w-none">${appState.settings.schoolName}</span>
                                 <span class="px-2 md:px-3 py-1 bg-navy-50 dark:bg-navy-950 text-navy-600 dark:text-blue-300 rounded-lg">${appState.settings.academicYear} (${appState.settings.semester})</span>
@@ -1513,18 +1549,42 @@
         }
 
         function openEditStudentModal(id) {
-            const s = appState.students.find(item => item.id === id);
-            if (!s) return;
-            document.getElementById('editStdId').value = s.id;
-            document.getElementById('editStdNisn').value = s.nisn;
-            document.getElementById('editStdName').value = s.name;
-            document.getElementById('editStdGender').value = s.gender;
-            document.getElementById('editStdClass').value = s.className;
-            document.getElementById('editStudentModal')?.classList.remove('hidden');
+            openEditStudentModalWithPhoto(id);
         }
 
         function closeEditStudentModal() {
             document.getElementById('editStudentModal')?.classList.add('hidden');
+        }
+
+        let _editStdPhotoTmp = '';
+
+        function handleEditStdPhotoUpload(inputEl) {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) { _editStdPhotoTmp = ''; return; }
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Ukuran foto terlalu besar. Maksimal 2 MB.');
+                inputEl.value = '';
+                _editStdPhotoTmp = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                _editStdPhotoTmp = e.target.result;
+                const preview = document.getElementById('editStdPhotoPreview');
+                if (preview) {
+                    preview.classList.remove('hidden');
+                    preview.innerHTML = '<img src="' + _editStdPhotoTmp + '" class="w-20 h-20 rounded-full object-cover border-2 border-slate-300 dark:border-slate-600"><button type="button" onclick="clearEditStdPhotoPreview()" class="ml-2 text-xs text-red-600 hover:underline">Hapus foto</button>';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearEditStdPhotoPreview() {
+            _editStdPhotoTmp = '';
+            const inputEl = document.getElementById('editStdPhotoFile');
+            if (inputEl) inputEl.value = '';
+            const preview = document.getElementById('editStdPhotoPreview');
+            if (preview) { preview.classList.add('hidden'); preview.innerHTML = ''; }
         }
 
         function handleUpdateStudent(e) {
@@ -1536,10 +1596,47 @@
                 target.name = document.getElementById('editStdName').value;
                 target.gender = document.getElementById('editStdGender').value;
                 target.className = document.getElementById('editStdClass').value;
+                target.birthDate = document.getElementById('editStdBirthDate') ? document.getElementById('editStdBirthDate').value : (target.birthDate || '');
+                target.parentName = document.getElementById('editStdParentName') ? document.getElementById('editStdParentName').value.trim() : (target.parentName || '');
+                target.parentPhone = document.getElementById('editStdParentPhone') ? document.getElementById('editStdParentPhone').value.trim() : (target.parentPhone || '');
+                if (_editStdPhotoTmp) target.photo = _editStdPhotoTmp;
+                _editStdPhotoTmp = '';
                 saveState();
                 closeEditStudentModal();
                 loadModule('students');
             }
+        }
+
+        function openEditStudentModalWithPhoto(id) {
+            const s = appState.students.find(item => item.id === id);
+            if (!s) return;
+            _editStdPhotoTmp = '';
+            document.getElementById('editStdId').value = s.id;
+            document.getElementById('editStdNisn').value = s.nisn;
+            document.getElementById('editStdName').value = s.name;
+            document.getElementById('editStdGender').value = s.gender;
+            document.getElementById('editStdClass').value = s.className;
+            if (document.getElementById('editStdBirthDate')) document.getElementById('editStdBirthDate').value = s.birthDate || '';
+            if (document.getElementById('editStdParentName')) document.getElementById('editStdParentName').value = s.parentName || '';
+            if (document.getElementById('editStdParentPhone')) document.getElementById('editStdParentPhone').value = s.parentPhone || '';
+            const preview = document.getElementById('editStdPhotoPreview');
+            if (preview) {
+                if (s.photo) {
+                    preview.classList.remove('hidden');
+                    preview.innerHTML = '<img src="' + s.photo + '" class="w-20 h-20 rounded-full object-cover border-2 border-slate-300 dark:border-slate-600"><button type="button" onclick="clearEditStdPhotoPreview()" class="ml-2 text-xs text-red-600 hover:underline">Hapus foto</button>';
+                } else {
+                    preview.classList.add('hidden');
+                    preview.innerHTML = '';
+                }
+            }
+            document.getElementById('editStudentModal')?.classList.remove('hidden');
+            setTimeout(() => {
+                const inp = document.getElementById('editStdPhotoFile');
+                if (inp && !inp.dataset.bound) {
+                    inp.addEventListener('change', () => handleEditStdPhotoUpload(inp));
+                    inp.dataset.bound = '1';
+                }
+            }, 50);
         }
 
         function deleteViolation(id) {
@@ -1755,8 +1852,51 @@
         }
 
         // Global Modal Opening & Handlers for Adding New Data
-        function openStudentModal() { document.getElementById('studentModal')?.classList.remove('hidden'); }
+        function openStudentModal() {
+            _stdPhotoTmp = '';
+            document.getElementById('studentModal')?.classList.remove('hidden');
+            setTimeout(() => {
+                const inp = document.getElementById('stdPhotoFile');
+                if (inp && !inp.dataset.bound) {
+                    inp.addEventListener('change', () => handleStdPhotoUpload(inp));
+                    inp.dataset.bound = '1';
+                }
+            }, 50);
+        }
         function closeStudentModal() { document.getElementById('studentModal')?.classList.add('hidden'); }
+        // Variabel sementara untuk foto siswa (base64)
+        let _stdPhotoTmp = '';
+        let _stdPhotoEditMode = false;
+
+        function handleStdPhotoUpload(inputEl) {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) { _stdPhotoTmp = ''; return; }
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Ukuran foto terlalu besar. Maksimal 2 MB.');
+                inputEl.value = '';
+                _stdPhotoTmp = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                _stdPhotoTmp = e.target.result;
+                const preview = document.getElementById('stdPhotoPreview');
+                if (preview) {
+                    preview.classList.remove('hidden');
+                    preview.innerHTML = '<img src="' + _stdPhotoTmp + '" class="w-20 h-20 rounded-full object-cover border-2 border-slate-300 dark:border-slate-600"><button type="button" onclick="clearStdPhotoPreview()" class="ml-2 text-xs text-red-600 hover:underline">Hapus foto</button>';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearStdPhotoPreview() {
+            _stdPhotoTmp = '';
+            const inputEl = document.getElementById('stdPhotoFile');
+            if (inputEl) inputEl.value = '';
+            const preview = document.getElementById('stdPhotoPreview');
+            if (preview) { preview.classList.add('hidden'); preview.innerHTML = ''; }
+        }
+
         function handleSaveStudent(e) {
             e.preventDefault();
             appState.students.push({
@@ -1766,15 +1906,36 @@
                 gender: document.getElementById('stdGender').value,
                 className: document.getElementById('stdClass').value,
                 status: 'aktif',
-                year: appState.settings.academicYear
+                year: appState.settings.academicYear,
+                birthDate: document.getElementById('stdBirthDate') ? document.getElementById('stdBirthDate').value : '',
+                parentName: document.getElementById('stdParentName') ? document.getElementById('stdParentName').value.trim() : '',
+                parentPhone: document.getElementById('stdParentPhone') ? document.getElementById('stdParentPhone').value.trim() : '',
+                photo: _stdPhotoTmp || ''
             });
+            _stdPhotoTmp = '';
             saveState();
             closeStudentModal();
             loadModule('students');
         }
 
-        function openCoachingModal() { document.getElementById('coachingModal')?.classList.remove('hidden'); }
+        let _guiEvidenceMediaTmp = '';
+        function openCoachingModal() {
+            _guiEvidenceMediaTmp = '';
+            document.getElementById('coachingModal')?.classList.remove('hidden');
+            setTimeout(() => {
+                const inp = document.getElementById('guiEvidenceFile');
+                if (inp && !inp.dataset.bound) {
+                    inp.addEventListener('change', () => handleGenericEvidenceUpload(inp, 'guiEvidencePreview', () => { _guiEvidenceMediaTmp = ''; }));
+                    inp.dataset.bound = '1';
+                }
+            }, 50);
+        }
         function closeCoachingModal() { document.getElementById('coachingModal')?.classList.add('hidden'); }
+        function clearCoachingEvidencePreview() {
+            _guiEvidenceMediaTmp = '';
+            const inp = document.getElementById('guiEvidenceFile'); if (inp) inp.value = '';
+            const prev = document.getElementById('guiEvidencePreview'); if (prev) prev.classList.add('hidden');
+        }
         function handleSaveCoaching(e) {
             e.preventDefault();
             const rawStd = document.getElementById('guiStudent').value;
@@ -1787,8 +1948,11 @@
                 date: document.getElementById('guiDate').value,
                 type: document.getElementById('guiType').value,
                 agreement: document.getElementById('guiAgreement').value,
-                status: 'Aktif'
+                status: 'Aktif',
+                evidenceMedia: _guiEvidenceMediaTmp || '',
+                evidenceLink: (document.getElementById('guiEvidenceLink') ? document.getElementById('guiEvidenceLink').value.trim() : '')
             });
+            _guiEvidenceMediaTmp = '';
             saveState();
             closeCoachingModal();
             loadModule('coaching');
@@ -2019,7 +2183,7 @@
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
                         <h3 class="font-bold text-slate-900 dark:text-white">Data Induk Siswa</h3>
                         <div class="flex items-center space-x-2 flex-wrap gap-2">
-                            ${renderExcelExportControls('students')}
+                            ${renderWordExportControls('students', processed.items)}
                             <button onclick="downloadStudentExcelTemplate()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition flex items-center space-x-1.5">
                                 <i data-lucide="download" class="w-4 h-4"></i><span>Template Excel</span>
                             </button>
@@ -2027,9 +2191,6 @@
                                 <i data-lucide="upload" class="w-4 h-4"></i><span>Impor Data Excel</span>
                                 <input type="file" accept=".xlsx, .xls" onchange="handleImportStudentExcel(event)" class="hidden">
                             </label>
-                            <button onclick="exportDataToWord('students')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5">
-                                <i data-lucide="file-text" class="w-4 h-4"></i><span>Laporan Word</span>
-                            </button>
                             <button onclick="openStudentModal()" class="px-3.5 py-2 bg-navy-600 hover:bg-navy-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5">
                                 <i data-lucide="user-plus" class="w-4 h-4"></i><span>+ Tambah Siswa</span>
                             </button>
@@ -2049,6 +2210,7 @@
                                 <tr class="bg-slate-50 dark:bg-slate-700/60 border-b border-slate-200 dark:border-slate-700 text-xs font-bold uppercase text-slate-600 dark:text-slate-300">
                                     <th class="p-4 w-12 text-center">Pilih</th>
                                     <th class="p-4 w-16 text-center">No</th>
+                                    <th class="p-4 w-12 text-center">Foto</th>
                                     <th class="p-4">NISN</th>
                                     <th class="p-4">Nama Lengkap</th>
                                     <th class="p-4">L/P</th>
@@ -2059,13 +2221,16 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 text-sm">
                                 ${processed.items.length === 0 ? `
-                                    <tr><td colspan="8" class="p-8 text-center text-slate-400 dark:text-slate-500 font-semibold">Data siswa tidak ditemukan.</td></tr>
+                                    <tr><td colspan="9" class="p-8 text-center text-slate-400 dark:text-slate-500 font-semibold">Data siswa tidak ditemukan.</td></tr>
                                 ` : processed.items.map((s, idx) => `
                                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 ${getSelectedSet('students').has(s.id) ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''}">
                                         <td class="p-4 text-center">
                                             <input type="checkbox" ${getSelectedSet('students').has(s.id) ? 'checked' : ''} onchange="toggleSelectExportItem('students', '${s.id}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-navy-600 focus:ring-navy-500 cursor-pointer">
                                         </td>
                                         <td class="p-4 text-center text-slate-500 dark:text-slate-400 font-semibold">${processed.startIndex + idx + 1}</td>
+                                        <td class="p-4 text-center">
+                                            ${s.photo ? `<img src="${s.photo}" class="w-9 h-9 rounded-full object-cover border border-slate-300 dark:border-slate-600 mx-auto">` : `<div class="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-600 flex items-center justify-center text-xs font-bold text-slate-500 dark:text-slate-400 mx-auto">${s.name.charAt(0)}</div>`}
+                                        </td>
                                         <td class="p-4 font-mono text-slate-600 dark:text-slate-300">${s.nisn}</td>
                                         <td class="p-4 font-semibold text-slate-900 dark:text-slate-100">${s.name}</td>
                                         <td class="p-4 text-slate-700 dark:text-slate-300">${s.gender}</td>
@@ -2096,6 +2261,14 @@
                         </div>
                         <form onsubmit="handleUpdateStudent(event)" class="space-y-4">
                             <input type="hidden" id="editStdId">
+                            <!-- Upload Foto Profil Siswa (Edit) -->
+                            <div class="flex items-center space-x-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Foto Profil</label>
+                                    <input type="file" id="editStdPhotoFile" accept="image/*" class="w-full text-xs text-slate-700 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-600 file:text-white file:font-semibold file:cursor-pointer">
+                                </div>
+                                <div id="editStdPhotoPreview" class="hidden"></div>
+                            </div>
                             <div>
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">NISN</label>
                                 <input type="text" id="editStdNisn" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
@@ -2104,17 +2277,33 @@
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Nama Lengkap</label>
                                 <input type="text" id="editStdName" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
                             </div>
-                            <div>
-                                <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Jenis Kelamin</label>
-                                <select id="editStdGender" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
-                                    <option>Laki-laki</option><option>Perempuan</option>
-                                </select>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Jenis Kelamin</label>
+                                    <select id="editStdGender" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+                                        <option>Laki-laki</option><option>Perempuan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Tanggal Lahir</label>
+                                    <input type="date" id="editStdBirthDate" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Kelas</label>
                                 <select id="editStdClass" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
                                     ${appState.settings.classes.map(c => `<option value="${c}">${c}</option>`).join('')}
                                 </select>
+                            </div>
+                            <div class="grid grid-cols-1 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Nama Orang Tua / Wali</label>
+                                    <input type="text" id="editStdParentName" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm" placeholder="Nama orang tua/wali">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">No. HP Orang Tua / Wali</label>
+                                    <input type="tel" id="editStdParentPhone" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm" placeholder="08xxxxxxxxxx">
+                                </div>
                             </div>
                             <div class="flex justify-end space-x-2 pt-2">
                                 <button type="button" onclick="closeEditStudentModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl">Batal</button>
@@ -2132,6 +2321,14 @@
                             <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"><i data-lucide="x" class="w-5 h-5"></i></button>
                         </div>
                         <form onsubmit="handleSaveStudent(event)" class="space-y-4">
+                            <!-- Upload Foto Profil Siswa -->
+                            <div class="flex items-center space-x-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Foto Profil</label>
+                                    <input type="file" id="stdPhotoFile" accept="image/*" class="w-full text-xs text-slate-700 dark:text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-600 file:text-white file:font-semibold file:cursor-pointer">
+                                </div>
+                                <div id="stdPhotoPreview" class="hidden"></div>
+                            </div>
                             <div>
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">NISN</label>
                                 <input type="text" id="stdNisn" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm" placeholder="007xxxxxxx">
@@ -2140,17 +2337,33 @@
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Nama Lengkap</label>
                                 <input type="text" id="stdName" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
                             </div>
-                            <div>
-                                <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Jenis Kelamin</label>
-                                <select id="stdGender" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
-                                    <option>Laki-laki</option><option>Perempuan</option>
-                                </select>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Jenis Kelamin</label>
+                                    <select id="stdGender" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+                                        <option>Laki-laki</option><option>Perempuan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Tanggal Lahir</label>
+                                    <input type="date" id="stdBirthDate" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+                                </div>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Kelas</label>
                                 <select id="stdClass" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
                                     ${appState.settings.classes.map(c => `<option value="${c}">${c}</option>`).join('')}
                                 </select>
+                            </div>
+                            <div class="grid grid-cols-1 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Nama Orang Tua / Wali</label>
+                                    <input type="text" id="stdParentName" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm" placeholder="Nama orang tua/wali">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">No. HP Orang Tua / Wali</label>
+                                    <input type="tel" id="stdParentPhone" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm" placeholder="08xxxxxxxxxx">
+                                </div>
                             </div>
                             <div class="flex justify-end space-x-2 pt-2">
                                 <button type="button" onclick="closeStudentModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl">Batal</button>
@@ -2180,7 +2393,7 @@
                             </select>
                         </div>
                         <div class="flex items-center space-x-2 flex-wrap gap-2">
-                            ${renderExcelExportControls('attendance', { showSelected: false })}
+                            ${renderWordExportControls('attendance', processed.items)}
                             <button onclick="downloadAttendanceExcelTemplate()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition flex items-center space-x-1.5">
                                 <i data-lucide="download" class="w-4 h-4"></i><span>Template Presensi</span>
                             </button>
@@ -2188,9 +2401,6 @@
                                 <i data-lucide="upload" class="w-4 h-4"></i><span>Impor Presensi Excel</span>
                                 <input type="file" accept=".xlsx, .xls" onchange="handleImportAttendanceExcel(event)" class="hidden">
                             </label>
-                            <button onclick="exportDataToWord('attendance')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5">
-                                <i data-lucide="file-text" class="w-4 h-4"></i><span>Laporan Word</span>
-                            </button>
                             <button onclick="saveAttendanceManual()" class="px-3.5 py-2 bg-navy-600 hover:bg-navy-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5">
                                 <i data-lucide="save" class="w-4 h-4"></i><span>Simpan Data Presensi</span>
                             </button>
@@ -2203,6 +2413,7 @@
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 dark:bg-slate-700/60 border-b border-slate-200 dark:border-slate-700 text-xs font-bold uppercase text-slate-600 dark:text-slate-300">
+                                    <th class="p-4 w-12 text-center">Pilih</th>
                                     <th class="p-4 w-16 text-center">No</th>
                                     <th class="p-4">NISN</th>
                                     <th class="p-4">Nama Siswa</th>
@@ -2216,12 +2427,15 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 text-sm">
                                 ${processed.items.length === 0 ? `
-                                    <tr><td colspan="9" class="p-8 text-center text-slate-400 dark:text-slate-500 font-semibold">Data presensi tidak ditemukan.</td></tr>
+                                    <tr><td colspan="10" class="p-8 text-center text-slate-400 dark:text-slate-500 font-semibold">Data presensi tidak ditemukan.</td></tr>
                                 ` : processed.items.map((s, idx) => {
                                     const month = document.getElementById('attMonthSelect')?.value || months[0];
                                     const rec = appState.attendanceRecords[`${s.nisn}_${month}`] || { s: 0, i: 0, a: 0, b: 0 };
                                     return `
-                                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
+                                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 ${getSelectedSet('attendance').has(s.nisn) ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''}">
+                                        <td class="p-4 text-center">
+                                            <input type="checkbox" ${getSelectedSet('attendance').has(s.nisn) ? 'checked' : ''} onchange="toggleSelectExportItem('attendance', '${s.nisn}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-navy-600 focus:ring-navy-500 cursor-pointer">
+                                        </td>
                                             <td class="p-4 text-center text-slate-500 dark:text-slate-400 font-semibold">${processed.startIndex + idx + 1}</td>
                                             <td class="p-4 font-mono text-slate-600 dark:text-slate-300">${s.nisn}</td>
                                             <td class="p-4 font-semibold text-slate-900 dark:text-slate-100">${s.name}</td>
@@ -2479,6 +2693,39 @@
             if (previewBox) previewBox.classList.add('hidden');
         }
 
+        // Generic evidence upload handler (dipakai untuk Coaching, Home Visit, dll.)
+        // inputEl: elemen input file
+        // previewId: id div preview
+        // clearCallback: function untuk reset variabel tmp
+        function handleGenericEvidenceUpload(inputEl, previewId, clearCallback) {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) { if (clearCallback) clearCallback(); return; }
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Ukuran file terlalu besar. Maksimal 2 MB.');
+                inputEl.value = '';
+                if (clearCallback) clearCallback();
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                // Simpan ke variabel tmp masing-masing modul via global accessor
+                if (inputEl.id === 'guiEvidenceFile') _guiEvidenceMediaTmp = e.target.result;
+                else if (inputEl.id === 'hvEvidenceFile') _hvEvidenceMediaTmp = e.target.result;
+                const previewBox = document.getElementById(previewId);
+                if (!previewBox) return;
+                previewBox.classList.remove('hidden');
+                const inner = previewBox.querySelector('div');
+                if (!inner) return;
+                inner.innerHTML = '';
+                if (file.type.startsWith('image/')) {
+                    inner.innerHTML = '<img src="' + e.target.result + '" class="max-h-32 object-contain">';
+                } else if (file.type.startsWith('video/')) {
+                    inner.innerHTML = '<video src="' + e.target.result + '" controls class="max-h-32"></video>';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
         // Pasang listener upload file saat modal pelanggaran dibuka
         function openViolationModal() {
             _vioEvidenceMediaTmp = '';
@@ -2646,6 +2893,26 @@
                             <div>
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Kesepakatan / Target Perubahan</label>
                                 <textarea id="guiAgreement" required rows="2" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm" placeholder="Contoh: Datang ke sekolah tepat waktu dan fokus belajar"></textarea>
+                            </div>
+                            <!-- Bukti Pembinaan (Opsional) -->
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-700 space-y-3">
+                                <div class="flex items-center space-x-2">
+                                    <i data-lucide="paperclip" class="w-4 h-4 text-slate-500"></i>
+                                    <h4 class="font-bold text-slate-900 dark:text-white text-sm">Bukti Pembinaan (Opsional)</h4>
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 -mt-2">Foto/video & link bukti TIDAK wajib diisi.</p>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Upload Foto / Video Bukti (Max ~2 MB)</label>
+                                    <input type="file" id="guiEvidenceFile" accept="image/*,video/*" class="w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-navy-600 file:text-white file:font-semibold file:cursor-pointer">
+                                    <div id="guiEvidencePreview" class="mt-2 hidden">
+                                        <div class="rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 max-w-xs"></div>
+                                        <button type="button" onclick="clearCoachingEvidencePreview()" class="mt-1 text-[11px] text-red-600 hover:underline">Hapus media terlampir</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Link Bukti (Google Drive / URL)</label>
+                                    <input type="text" id="guiEvidenceLink" placeholder="https://drive.google.com/..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+                                </div>
                             </div>
                             <div class="flex justify-end space-x-2 pt-2">
                                 <button type="button" onclick="closeCoachingModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl">Batal</button>
@@ -4280,6 +4547,26 @@
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Hasil Kunjungan</label>
                                 <textarea id="hvResult" required rows="3" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm"></textarea>
                             </div>
+                            <!-- Bukti Home Visit (Opsional) -->
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-700 space-y-3">
+                                <div class="flex items-center space-x-2">
+                                    <i data-lucide="paperclip" class="w-4 h-4 text-slate-500"></i>
+                                    <h4 class="font-bold text-slate-900 dark:text-white text-sm">Bukti Home Visit (Opsional)</h4>
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 -mt-2">Foto/video & link bukti TIDAK wajib diisi.</p>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Upload Foto / Video Bukti (Max ~2 MB)</label>
+                                    <input type="file" id="hvEvidenceFile" accept="image/*,video/*" class="w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-navy-600 file:text-white file:font-semibold file:cursor-pointer">
+                                    <div id="hvEvidencePreview" class="mt-2 hidden">
+                                        <div class="rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 max-w-xs"></div>
+                                        <button type="button" onclick="clearHomeVisitEvidencePreview()" class="mt-1 text-[11px] text-red-600 hover:underline">Hapus media terlampir</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Link Bukti (Google Drive / URL)</label>
+                                    <input type="text" id="hvEvidenceLink" placeholder="https://drive.google.com/..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+                                </div>
+                            </div>
                             <div class="flex justify-end space-x-2 pt-2">
                                 <button type="button" onclick="closeHomeVisitModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl">Batal</button>
                                 <button type="submit" class="px-4 py-2 bg-navy-600 text-white text-sm font-semibold rounded-xl shadow">Simpan</button>
@@ -4290,8 +4577,24 @@
             `;
         }
 
-        function openHomeVisitModal() { document.getElementById('homeVisitModal')?.classList.remove('hidden'); }
+        let _hvEvidenceMediaTmp = '';
+        function openHomeVisitModal() {
+            _hvEvidenceMediaTmp = '';
+            document.getElementById('homeVisitModal')?.classList.remove('hidden');
+            setTimeout(() => {
+                const inp = document.getElementById('hvEvidenceFile');
+                if (inp && !inp.dataset.bound) {
+                    inp.addEventListener('change', () => handleGenericEvidenceUpload(inp, 'hvEvidencePreview', () => { _hvEvidenceMediaTmp = ''; }));
+                    inp.dataset.bound = '1';
+                }
+            }, 50);
+        }
         function closeHomeVisitModal() { document.getElementById('homeVisitModal')?.classList.add('hidden'); }
+        function clearHomeVisitEvidencePreview() {
+            _hvEvidenceMediaTmp = '';
+            const inp = document.getElementById('hvEvidenceFile'); if (inp) inp.value = '';
+            const prev = document.getElementById('hvEvidencePreview'); if (prev) prev.classList.add('hidden');
+        }
         function handleSaveHomeVisit(e) {
             e.preventDefault();
             const [nisn, name, className] = document.getElementById('hvStudent').value.split('|');
@@ -4302,8 +4605,11 @@
                 parentName: document.getElementById('hvParent').value,
                 reason: document.getElementById('hvReason').value,
                 result: document.getElementById('hvResult').value,
-                status: 'Selesai'
+                status: 'Selesai',
+                evidenceMedia: _hvEvidenceMediaTmp || '',
+                evidenceLink: (document.getElementById('hvEvidenceLink') ? document.getElementById('hvEvidenceLink').value.trim() : '')
             });
+            _hvEvidenceMediaTmp = '';
             saveState();
             closeHomeVisitModal();
             loadModule('homeVisit');
@@ -5155,9 +5461,10 @@
             let tableRows = "";
 
             if (mod === 'students') {
+                const studentList = filterExportList('students', appState.students, mode);
                 moduleTitle = "LAPORAN DATA INDUK SISWA";
                 tableHeader = `<tr><th>No</th><th>NISN</th><th>Nama Lengkap</th><th>L/P</th><th>Kelas</th><th>Status</th></tr>`;
-                tableRows = appState.students.map((s, i) => `
+                tableRows = studentList.map((s, i) => `
                     <tr>
                         <td style="text-align:center;">${i + 1}</td>
                         <td style="font-family:monospace;">${s.nisn}</td>
@@ -5169,9 +5476,11 @@
                 `).join('');
             } else if (mod === 'attendance') {
                 const m = document.getElementById('attMonthSelect')?.value || 'September';
+                const attSet = getSelectedSet('attendance');
+                const studentList = mode === 'selected' ? appState.students.filter(s => attSet.has(s.nisn)) : appState.students;
                 moduleTitle = `REKAPITULASI PRESENSI SISWA (BULAN ${m.toUpperCase()})`;
                 tableHeader = `<tr><th>No</th><th>NISN</th><th>Nama Siswa</th><th>Kelas</th><th>Sakit (S)</th><th>Izin (I)</th><th>Alpa (A)</th><th>Bolos (B)</th></tr>`;
-                tableRows = appState.students.map((s, i) => {
+                tableRows = studentList.map((s, i) => {
                     const rec = appState.attendanceRecords[`${s.nisn}_${m}`] || { s: 0, i: 0, a: 0, b: 0 };
                     return `
                         <tr>
