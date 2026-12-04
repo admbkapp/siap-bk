@@ -44,6 +44,53 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* === RESPONSIVE LAYOUT (HP / Mobile) === */
+        /* Sidebar: di HP jadi off-canvas drawer yang dibuka via tombol hamburger.
+           Di desktop (>= md = 768px) tetap fixed di kiri. */
+        @media (max-width: 767px) {
+            #appSidebar {
+                position: fixed;
+                top: 0; left: 0; bottom: 0;
+                width: 80vw;
+                max-width: 320px;
+                z-index: 60;
+                transform: translateX(-100%);
+                transition: transform 0.25s ease-in-out;
+            }
+            #appSidebar.is-open { transform: translateX(0); }
+            #sidebarBackdrop {
+                position: fixed; inset: 0;
+                background: rgba(0,0,0,0.45);
+                z-index: 55;
+                opacity: 0; pointer-events: none;
+                transition: opacity 0.2s ease;
+            }
+            #sidebarBackdrop.is-open { opacity: 1; pointer-events: auto; }
+            #mobileTopbar { display: flex !important; }
+            /* Padding-top untuk ruang topbar mobile (topbar fixed di atas) */
+            #mainContent { padding-left: 0 !important; padding-right: 0 !important; }
+            #moduleContent { padding: 0.75rem !important; }
+            /* Header halaman: tumpuk vertikal di HP */
+            #pageHeader { flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 0.75rem 1rem; }
+            #pageHeader > div { flex-wrap: wrap; }
+            /* Tabel jadi horizontal scroll bila terlalu lebar */
+            .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            table { min-width: 640px; }
+            /* Padding cell tabel lebih kecil di HP sangat kecil */
+            @media (max-width: 480px) {
+                table th, table td { padding: 0.5rem !important; font-size: 11px; }
+            }
+        }
+        /* Desktop: sembunyikan topbar & backdrop */
+        @media (min-width: 768px) {
+            #mobileTopbar { display: none !important; }
+            #sidebarBackdrop { display: none !important; }
+        }
+        /* Garis pemisah antara baris menu dan isi konten */
+        #moduleContent { border-top: 1px solid rgba(148, 163, 184, 0.25); }
+        /* Lebar konten utama fleksibel */
+        .content-flex { width: 100%; max-width: 100%; }
     </style>
 </head>
 <body class="h-full bg-slate-100 text-slate-800 antialiased selection:bg-navy-600 selection:text-white">
@@ -168,7 +215,7 @@
                 } catch (err) {
                     console.error('Error saat auto-sync Supabase:', err);
                 }
-            }, immediate ? 50 : 5000);
+            }, immediate ? 50 : 2000);
         }
 
         // === Typing-aware render guard ===
@@ -459,7 +506,7 @@
                 '0090007802_September': { s: 0, i: 1, a: 0, b: 0, totalDays: 20 }
             },
             violations: [
-                { id: 'vio-1', nisn: '0090007801', name: 'Ardita Naraya Pratama', className: 'X-1', date: '2026-09-03', category: 'Kedisiplinan', type: 'Terlambat hadir di sekolah > 15 menit', desc: 'Datang pukul 07.25 WIB tanpa izin piket', points: 10, action: 'Peringatan lisan & pembinaan ringan', status: 'Selesai' },
+                { id: 'vio-1', nisn: '0090007801', name: 'Ardita Naraya Pratama', className: 'X-1', date: '2026-09-03', category: 'Kedisiplinan', type: 'Terlambat hadir di sekolah > 15 menit', desc: 'Datang pukul 07.25 WIB tanpa izin piket', points: 10, action: 'Peringatan lisan & pembinaan ringan', status: 'Selesai', evidenceMedia: '', evidenceLink: '' },
                 { id: 'vio-2', nisn: '0080007803', name: 'Bintang Mahesa Putra', className: 'XI-IPA-1', date: '2026-09-05', category: 'Atribut Sekolah', type: 'Tidak memakai atribut lengkap (dasi/topi)', desc: 'Tidak mengenakan atribut upacara', points: 5, action: 'Teguran dan pembinaan di tempat', status: 'Dalam Proses' }
             ],
             guidance: [
@@ -492,7 +539,8 @@
                 alurTujuan: 'https://docs.google.com/document/d/e/example_atl_bk/pub',
                 prosem: 'https://docs.google.com/document/d/e/example_prosem_bk/pub',
                 prota: 'https://docs.google.com/document/d/e/example_prota_bk/pub',
-                actionPlan: 'https://docs.google.com/document/d/e/example_actionplan_bk/pub'
+                actionPlan: 'https://docs.google.com/document/d/e/example_actionplan_bk/pub',
+                paketLengkap: '#'
             },
             // Home Visit Records
             homeVisits: [
@@ -525,7 +573,8 @@
                 karirSma: '#',
                 karirSmp: '#',
                 specializationPlacement: '#',
-                placementDistribution: '#'
+                placementDistribution: '#',
+                generatorRpl: '#'
             },
             rplDocs: []
         };
@@ -778,6 +827,23 @@
             programBk: false
         };
 
+        // State untuk sidebar di mobile (off-canvas drawer)
+        let sidebarOpen = false;
+        function toggleSidebar() {
+            sidebarOpen = !sidebarOpen;
+            const sb = document.getElementById('appSidebar');
+            const bd = document.getElementById('sidebarBackdrop');
+            if (sb) sb.classList.toggle('is-open', sidebarOpen);
+            if (bd) bd.classList.toggle('is-open', sidebarOpen);
+        }
+        function closeSidebar() {
+            sidebarOpen = false;
+            const sb = document.getElementById('appSidebar');
+            const bd = document.getElementById('sidebarBackdrop');
+            if (sb) sb.classList.remove('is-open');
+            if (bd) bd.classList.remove('is-open');
+        }
+
         // Custom state for letter printing customizer
         let letterFormData = {
             selectedNisn: '',
@@ -811,8 +877,25 @@
 
             app.innerHTML = `
                 <div class="h-full flex overflow-hidden bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors duration-200">
+                    <!-- Backdrop untuk mobile (klik untuk tutup sidebar) -->
+                    <div id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+                    <!-- Topbar mobile (hanya tampil di HP) -->
+                    <div id="mobileTopbar" class="md:hidden fixed top-0 left-0 right-0 z-40 bg-navy-900 dark:bg-slate-950 text-white px-4 py-3 flex items-center justify-between shadow-md border-b border-navy-800 dark:border-slate-800">
+                        <button onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-navy-800 dark:hover:bg-slate-800 transition" aria-label="Buka menu">
+                            <i data-lucide="menu" class="w-5 h-5"></i>
+                        </button>
+                        <div class="flex items-center space-x-2">
+                            <img src="SIAP BK Counseling Badge-photoaidcom-cropped.jpg" alt="SIAP BK" class="w-7 h-7 object-contain rounded-full" onerror="this.onerror=null; this.src='https://placehold.co/100x100/102a43/ffffff?text=BK'">
+                            <h1 class="font-bold text-sm">SIAP BK</h1>
+                        </div>
+                        <button onclick="window.handleLogout(event)" class="p-2 rounded-lg hover:bg-navy-800 dark:hover:bg-slate-800 transition" aria-label="Logout">
+                            <i data-lucide="log-out" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
                     <!-- Sidebar -->
-                    <aside class="w-64 bg-navy-900 dark:bg-slate-950 text-slate-300 flex flex-col shrink-0 shadow-xl border-r border-navy-800 dark:border-slate-800">
+                    <aside id="appSidebar" class="w-64 bg-navy-900 dark:bg-slate-950 text-slate-300 flex flex-col shrink-0 shadow-xl border-r border-navy-800 dark:border-slate-800">
                         <div class="p-4 border-b border-navy-800 dark:border-slate-800 flex items-center space-x-3">
                             <img src="SIAP BK Counseling Badge-photoaidcom-cropped.jpg" alt="SIAP BK" class="w-10 h-10 object-contain rounded-full shadow-md" onerror="this.onerror=null; this.src='https://placehold.co/100x100/102a43/ffffff?text=BK'">
                             <div>
@@ -990,6 +1073,9 @@
                                         <button onclick="switchModule('programBk', 'actionPlan')" class="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg transition ${currentModule === 'programBk' && currentSubMenu === 'actionPlan' ? 'bg-navy-600 text-white font-semibold shadow' : 'hover:bg-navy-800 dark:hover:bg-slate-800 hover:text-white'}">
                                             <i data-lucide="list-checks" class="w-3.5 h-3.5"></i><span>Action Plan BK</span>
                                         </button>
+                                        <button onclick="switchModule('programBk', 'paketLengkap')" class="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg transition ${currentModule === 'programBk' && currentSubMenu === 'paketLengkap' ? 'bg-navy-600 text-white font-semibold shadow' : 'hover:bg-navy-800 dark:hover:bg-slate-800 hover:text-white'}">
+                                            <i data-lucide="package" class="w-3.5 h-3.5"></i><span>Program BK Paket Lengkap</span>
+                                        </button>
                                     </div>
                                 ` : ''}
                             </div>
@@ -1005,8 +1091,11 @@
                                 </button>
                                 ${openDropdowns.rplHub ? `
                                     <div class="pl-4 pr-1 py-1 space-y-0.5 border-l-2 border-navy-700 dark:border-slate-800 ml-3 my-1">
-                                        <button onclick="switchModule('rplHub')" class="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg transition ${currentModule === 'rplHub' ? 'bg-navy-600 text-white font-semibold shadow' : 'hover:bg-navy-800 dark:hover:bg-slate-800 hover:text-white'}">
+                                        <button onclick="switchModule('rplHub')" class="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg transition ${currentModule === 'rplHub' && !currentSubMenu ? 'bg-navy-600 text-white font-semibold shadow' : 'hover:bg-navy-800 dark:hover:bg-slate-800 hover:text-white'}">
                                             <i data-lucide="file-check" class="w-3.5 h-3.5"></i><span>Semua Format RPL</span>
+                                        </button>
+                                        <button onclick="switchModule('rplHub', 'generatorRpl')" class="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg transition ${currentModule === 'rplHub' && currentSubMenu === 'generatorRpl' ? 'bg-navy-600 text-white font-semibold shadow' : 'hover:bg-navy-800 dark:hover:bg-slate-800 hover:text-white'}">
+                                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span>Generator RPL</span>
                                         </button>
                                     </div>
                                 ` : ''}
@@ -1035,15 +1124,15 @@
                     </aside>
 
                     <!-- Main Content -->
-                    <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100">
-                        <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-6 py-4 flex items-center justify-between shrink-0 shadow-sm transition-colors">
-                            <h2 id="moduleTitle" class="text-xl font-bold text-slate-900 dark:text-white">Dashboard Utama</h2>
-                            <div class="flex items-center space-x-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                <span class="px-3 py-1 bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-lg">${appState.settings.schoolName}</span>
-                                <span class="px-3 py-1 bg-navy-50 dark:bg-navy-950 text-navy-600 dark:text-blue-300 rounded-lg">${appState.settings.academicYear} (${appState.settings.semester})</span>
+                    <main id="mainContent" class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 md:pt-0 pt-14">
+                        <header id="pageHeader" class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 md:px-6 py-3 md:py-4 flex items-center justify-between shrink-0 shadow-sm transition-colors">
+                            <h2 id="moduleTitle" class="text-base md:text-xl font-bold text-slate-900 dark:text-white">Dashboard Utama</h2>
+                            <div class="flex items-center space-x-2 md:space-x-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                <span class="px-2 md:px-3 py-1 bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-lg truncate max-w-[120px] md:max-w-none">${appState.settings.schoolName}</span>
+                                <span class="px-2 md:px-3 py-1 bg-navy-50 dark:bg-navy-950 text-navy-600 dark:text-blue-300 rounded-lg">${appState.settings.academicYear} (${appState.settings.semester})</span>
                             </div>
                         </header>
-                        <div id="moduleContent" class="flex-1 p-6 overflow-y-auto text-slate-800 dark:text-slate-100">
+                        <div id="moduleContent" class="flex-1 p-4 md:p-6 overflow-y-auto text-slate-800 dark:text-slate-100">
                             <!-- Module view injected here -->
                         </div>
                     </main>
@@ -1121,6 +1210,117 @@
                             Next
                         </button>
                     </div>
+                </div>
+            `;
+        }
+
+        // === FUNGSI UNDUH EXCEL GENERIK (semua / terpilih / hasil filter) ===
+        // mod: 'students' | 'attendance' | 'violations' | 'users'
+        // mode: 'all' | 'selected' | 'filtered'
+        function exportTableToExcel(mod, mode) {
+            const safe = (s) => (s === null || s === undefined) ? '' : String(s);
+            let rows = [];
+            let filename = '';
+            let sheetName = 'Data';
+
+            if (mod === 'students') {
+                sheetName = 'Data Siswa';
+                filename = 'Data_Siswa_' + new Date().toISOString().slice(0,10) + '.xlsx';
+                let data = appState.students.slice();
+                if (mode === 'filtered') {
+                    data = processTableData(appState.students, ['name', 'nisn', 'className', 'status']).items;
+                } else if (mode === 'selected') {
+                    const set = getSelectedSet('students');
+                    data = data.filter(s => set.has(s.id));
+                    if (data.length === 0) { alert('Belum ada siswa yang dicentang.'); return; }
+                }
+                rows = data.map(s => ({
+                    'NISN': safe(s.nisn), 'Nama Lengkap': safe(s.name),
+                    'Jenis Kelamin': safe(s.gender), 'Kelas': safe(s.className),
+                    'Status': safe(s.status), 'Tahun Ajaran': safe(s.year)
+                }));
+            }
+            else if (mod === 'attendance') {
+                sheetName = 'Presensi';
+                const month = document.getElementById('attMonthSelect') ? document.getElementById('attMonthSelect').value : 'Juli';
+                filename = 'Presensi_' + month + '_' + new Date().toISOString().slice(0,10) + '.xlsx';
+                let data = appState.students.slice();
+                if (mode === 'filtered') {
+                    data = processTableData(appState.students, ['name', 'nisn', 'className']).items;
+                }
+                rows = data.map(s => {
+                    const rec = appState.attendanceRecords[s.nisn + '_' + month] || { s: 0, i: 0, a: 0, b: 0 };
+                    return {
+                        'NISN': safe(s.nisn), 'Nama Siswa': safe(s.name), 'Kelas': safe(s.className),
+                        'Bulan': month,
+                        'Sakit (S)': rec.s || 0, 'Izin (I)': rec.i || 0,
+                        'Alpa (A)': rec.a || 0, 'Bolos (B)': rec.b || 0
+                    };
+                });
+            }
+            else if (mod === 'violations') {
+                sheetName = 'Pelanggaran';
+                filename = 'Pelanggaran_' + new Date().toISOString().slice(0,10) + '.xlsx';
+                let data = appState.violations.slice();
+                if (mode === 'filtered') {
+                    data = processTableData(appState.violations, ['name', 'nisn', 'className', 'category', 'type', 'status']).items;
+                } else if (mode === 'selected') {
+                    const set = getSelectedSet('violations');
+                    data = data.filter(v => set.has(v.id));
+                    if (data.length === 0) { alert('Belum ada pelanggaran yang dicentang.'); return; }
+                }
+                rows = data.map(v => ({
+                    'Tanggal': safe(v.date), 'NISN': safe(v.nisn), 'Nama Siswa': safe(v.name),
+                    'Kelas': safe(v.className), 'Kategori': safe(v.category),
+                    'Jenis Pelanggaran': safe(v.type), 'Poin': v.points || 0,
+                    'Tindakan': safe(v.action), 'Status': safe(v.status),
+                    'Link Bukti': safe(v.evidenceLink)
+                }));
+            }
+            else if (mod === 'users') {
+                sheetName = 'Pengguna';
+                filename = 'Data_Pengguna_' + new Date().toISOString().slice(0,10) + '.xlsx';
+                let data = appState.users.slice();
+                if (mode === 'filtered') {
+                    data = processTableData(appState.users, ['name', 'username', 'role', 'school']).items;
+                }
+                rows = data.map(u => ({
+                    'Username': safe(u.username), 'Nama Lengkap': safe(u.name),
+                    'Role': safe(u.role), 'Sekolah': safe(u.school),
+                    'Password': safe(u.password), 'Aktif': u.active ? 'Ya' : 'Tidak'
+                }));
+            }
+            else {
+                alert('Modul unduh Excel belum didukung untuk menu ini.');
+                return;
+            }
+
+            if (rows.length === 0) { alert('Tidak ada data untuk diunduh.'); return; }
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            XLSX.writeFile(wb, filename);
+        }
+
+        // Komponen baris tombol unduh (Excel) untuk semua/terpilih/filter
+        function renderExcelExportControls(mod, opts) {
+            opts = opts || {};
+            const showSelected = opts.showSelected !== false;
+            const selectedCount = (typeof getSelectedSet === 'function' ? getSelectedSet(mod).size : 0);
+            return `
+                <div class="flex items-center space-x-1.5 flex-wrap gap-1.5">
+                    <button onclick="exportTableToExcel('${mod}', 'all')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5" title="Unduh Excel seluruh data">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>Excel: Semua</span>
+                    </button>
+                    <button onclick="exportTableToExcel('${mod}', 'filtered')" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5" title="Unduh Excel sesuai filter & pencarian saat ini">
+                        <i data-lucide="filter" class="w-4 h-4"></i><span>Excel: Hasil Filter</span>
+                    </button>
+                    ${showSelected ? `
+                        <button onclick="exportTableToExcel('${mod}', 'selected')" ${selectedCount === 0 ? 'disabled' : ''} class="px-3 py-2 ${selectedCount === 0 ? 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed opacity-60' : 'bg-amber-600 hover:bg-amber-700'} text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5" title="Unduh Excel hanya data yang dicentang">
+                            <i data-lucide="check-square" class="w-4 h-4"></i><span>Excel: Terpilih (${selectedCount})</span>
+                        </button>
+                    ` : ''}
                 </div>
             `;
         }
@@ -1819,15 +2019,16 @@
                     <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
                         <h3 class="font-bold text-slate-900 dark:text-white">Data Induk Siswa</h3>
                         <div class="flex items-center space-x-2 flex-wrap gap-2">
+                            ${renderExcelExportControls('students')}
                             <button onclick="downloadStudentExcelTemplate()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition flex items-center space-x-1.5">
-                                <i data-lucide="download" class="w-4 h-4"></i><span>Unduh Template Excel</span>
+                                <i data-lucide="download" class="w-4 h-4"></i><span>Template Excel</span>
                             </button>
                             <label class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer shadow transition flex items-center space-x-1.5">
                                 <i data-lucide="upload" class="w-4 h-4"></i><span>Impor Data Excel</span>
                                 <input type="file" accept=".xlsx, .xls" onchange="handleImportStudentExcel(event)" class="hidden">
                             </label>
                             <button onclick="exportDataToWord('students')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5">
-                                <i data-lucide="file-text" class="w-4 h-4"></i><span>Unduh Laporan Word</span>
+                                <i data-lucide="file-text" class="w-4 h-4"></i><span>Laporan Word</span>
                             </button>
                             <button onclick="openStudentModal()" class="px-3.5 py-2 bg-navy-600 hover:bg-navy-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5">
                                 <i data-lucide="user-plus" class="w-4 h-4"></i><span>+ Tambah Siswa</span>
@@ -1842,10 +2043,11 @@
                         { label: 'Kelas', value: 'className' }
                     ]})}
 
-                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden table-wrapper">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 dark:bg-slate-700/60 border-b border-slate-200 dark:border-slate-700 text-xs font-bold uppercase text-slate-600 dark:text-slate-300">
+                                    <th class="p-4 w-12 text-center">Pilih</th>
                                     <th class="p-4 w-16 text-center">No</th>
                                     <th class="p-4">NISN</th>
                                     <th class="p-4">Nama Lengkap</th>
@@ -1857,9 +2059,12 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 text-sm">
                                 ${processed.items.length === 0 ? `
-                                    <tr><td colspan="7" class="p-8 text-center text-slate-400 dark:text-slate-500 font-semibold">Data siswa tidak ditemukan.</td></tr>
+                                    <tr><td colspan="8" class="p-8 text-center text-slate-400 dark:text-slate-500 font-semibold">Data siswa tidak ditemukan.</td></tr>
                                 ` : processed.items.map((s, idx) => `
-                                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
+                                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 ${getSelectedSet('students').has(s.id) ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''}">
+                                        <td class="p-4 text-center">
+                                            <input type="checkbox" ${getSelectedSet('students').has(s.id) ? 'checked' : ''} onchange="toggleSelectExportItem('students', '${s.id}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-navy-600 focus:ring-navy-500 cursor-pointer">
+                                        </td>
                                         <td class="p-4 text-center text-slate-500 dark:text-slate-400 font-semibold">${processed.startIndex + idx + 1}</td>
                                         <td class="p-4 font-mono text-slate-600 dark:text-slate-300">${s.nisn}</td>
                                         <td class="p-4 font-semibold text-slate-900 dark:text-slate-100">${s.name}</td>
@@ -1975,15 +2180,16 @@
                             </select>
                         </div>
                         <div class="flex items-center space-x-2 flex-wrap gap-2">
+                            ${renderExcelExportControls('attendance', { showSelected: false })}
                             <button onclick="downloadAttendanceExcelTemplate()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition flex items-center space-x-1.5">
-                                <i data-lucide="download" class="w-4 h-4"></i><span>Unduh Template Excel Presensi</span>
+                                <i data-lucide="download" class="w-4 h-4"></i><span>Template Presensi</span>
                             </button>
                             <label class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl cursor-pointer shadow transition flex items-center space-x-1.5">
                                 <i data-lucide="upload" class="w-4 h-4"></i><span>Impor Presensi Excel</span>
                                 <input type="file" accept=".xlsx, .xls" onchange="handleImportAttendanceExcel(event)" class="hidden">
                             </label>
                             <button onclick="exportDataToWord('attendance')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5">
-                                <i data-lucide="file-text" class="w-4 h-4"></i><span>Unduh Laporan Word</span>
+                                <i data-lucide="file-text" class="w-4 h-4"></i><span>Laporan Word</span>
                             </button>
                             <button onclick="saveAttendanceManual()" class="px-3.5 py-2 bg-navy-600 hover:bg-navy-700 text-white font-semibold text-xs rounded-xl shadow transition flex items-center space-x-1.5">
                                 <i data-lucide="save" class="w-4 h-4"></i><span>Simpan Data Presensi</span>
@@ -1993,7 +2199,7 @@
 
                     ${renderTableControls()}
 
-                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden table-wrapper">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 dark:bg-slate-700/60 border-b border-slate-200 dark:border-slate-700 text-xs font-bold uppercase text-slate-600 dark:text-slate-300">
@@ -2094,6 +2300,20 @@
                                         <td class="p-4">
                                             <p class="font-bold text-slate-900 dark:text-white">${v.category}</p>
                                             <p class="text-xs text-slate-500 dark:text-slate-400">${v.type}</p>
+                                            ${(v.evidenceMedia || v.evidenceLink) ? `
+                                                <div class="mt-1 flex items-center space-x-2 flex-wrap gap-1">
+                                                    ${v.evidenceMedia ? `
+                                                        <a href="${v.evidenceMedia}" target="_blank" class="inline-flex items-center space-x-1 text-[10px] text-emerald-700 dark:text-emerald-300 hover:underline">
+                                                            <i data-lucide="paperclip" class="w-3 h-3"></i><span>Lihat Media</span>
+                                                        </a>
+                                                    ` : ''}
+                                                    ${v.evidenceLink ? `
+                                                        <a href="${v.evidenceLink}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1 text-[10px] text-blue-700 dark:text-blue-300 hover:underline">
+                                                            <i data-lucide="external-link" class="w-3 h-3"></i><span>Link Bukti</span>
+                                                        </a>
+                                                    ` : ''}
+                                                </div>
+                                            ` : ''}
                                         </td>
                                         <td class="p-4 font-bold text-red-600 dark:text-red-400">+${v.points}</td>
                                         <td class="p-4 text-center"><span class="px-2.5 py-0.5 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 rounded-full text-xs font-semibold">${v.status || 'Dalam Proses'}</span></td>
@@ -2186,6 +2406,29 @@
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Poin Pelanggaran</label>
                                 <input type="number" id="vioPoints" required value="10" min="1" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
                             </div>
+
+                            <!-- Bukti Pelanggaran (OPSIONAL - tidak wajib diisi) -->
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-700 space-y-3">
+                                <div class="flex items-center space-x-2">
+                                    <i data-lucide="paperclip" class="w-4 h-4 text-slate-500"></i>
+                                    <h4 class="font-bold text-slate-900 dark:text-white text-sm">Bukti Pelanggaran (Opsional)</h4>
+                                </div>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400 -mt-2">Foto/video & link bukti TIDAK wajib diisi. Pelanggaran tetap tersimpan walaupun keduanya kosong.</p>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Upload Foto / Video Bukti (Max ~2 MB)</label>
+                                    <input type="file" id="vioEvidenceFile" accept="image/*,video/*" class="w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-navy-600 file:text-white file:font-semibold file:cursor-pointer">
+                                    <div id="vioEvidencePreview" class="mt-2 hidden">
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">Pratinjau media terlampir:</p>
+                                        <div class="rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 max-w-xs"></div>
+                                        <button type="button" onclick="clearViolationEvidencePreview()" class="mt-1 text-[11px] text-red-600 hover:underline">Hapus media terlampir</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Link Bukti Pelanggaran (Google Drive / URL)</label>
+                                    <input type="text" id="vioEvidenceLink" placeholder="https://drive.google.com/..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm">
+                                </div>
+                            </div>
+
                             <div class="flex justify-end space-x-2 pt-2">
                                 <button type="button" onclick="closeViolationModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-xl">Batal</button>
                                 <button type="submit" class="px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded-xl shadow">Simpan Pelanggaran</button>
@@ -2196,13 +2439,65 @@
             `;
         }
 
-        function openViolationModal() { document.getElementById('violationModal')?.classList.remove('hidden'); }
+        // Variabel sementara untuk menyimpan base64 media bukti pelanggaran
+        let _vioEvidenceMediaTmp = '';
+
+        // Handler upload file bukti -> konversi ke base64 (disimpan dalam state aplikasi)
+        function handleViolationEvidenceUpload(inputEl) {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) { _vioEvidenceMediaTmp = ''; return; }
+            // Batas ~2 MB agar tidak memberatkan localStorage/Supabase
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Ukuran file terlalu besar. Maksimal 2 MB.\nUntuk file lebih besar, silakan upload ke Google Drive dan tempel link-nya di kolom Link Bukti.');
+                inputEl.value = '';
+                _vioEvidenceMediaTmp = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                _vioEvidenceMediaTmp = e.target.result;
+                const previewBox = document.getElementById('vioEvidencePreview');
+                if (!previewBox) return;
+                previewBox.classList.remove('hidden');
+                const inner = previewBox.querySelector('div');
+                if (!inner) return;
+                inner.innerHTML = '';
+                if (file.type.startsWith('image/')) {
+                    inner.innerHTML = '<img src="' + _vioEvidenceMediaTmp + '" class="max-h-32 object-contain">';
+                } else if (file.type.startsWith('video/')) {
+                    inner.innerHTML = '<video src="' + _vioEvidenceMediaTmp + '" controls class="max-h-32"></video>';
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearViolationEvidencePreview() {
+            _vioEvidenceMediaTmp = '';
+            const inputEl = document.getElementById('vioEvidenceFile');
+            if (inputEl) inputEl.value = '';
+            const previewBox = document.getElementById('vioEvidencePreview');
+            if (previewBox) previewBox.classList.add('hidden');
+        }
+
+        // Pasang listener upload file saat modal pelanggaran dibuka
+        function openViolationModal() {
+            _vioEvidenceMediaTmp = '';
+            document.getElementById('violationModal')?.classList.remove('hidden');
+            setTimeout(() => {
+                const inp = document.getElementById('vioEvidenceFile');
+                if (inp && !inp.dataset.bound) {
+                    inp.addEventListener('change', () => handleViolationEvidenceUpload(inp));
+                    inp.dataset.bound = '1';
+                }
+            }, 50);
+        }
         function closeViolationModal() { document.getElementById('violationModal')?.classList.add('hidden'); }
 
         function handleSaveViolation(e) {
             e.preventDefault();
             const rawStd = document.getElementById('vioStudent').value;
             const [nisn, name, className] = rawStd.split('|');
+            const evidenceLinkVal = (document.getElementById('vioEvidenceLink') ? document.getElementById('vioEvidenceLink').value.trim() : '');
             appState.violations.push({
                 id: 'vio-' + Date.now(),
                 nisn,
@@ -2212,8 +2507,12 @@
                 category: document.getElementById('vioCategory').value,
                 type: document.getElementById('vioType').value,
                 points: parseInt(document.getElementById('vioPoints').value) || 10,
-                status: 'Dalam Proses'
+                status: 'Dalam Proses',
+                // Bukti pelanggaran opsional - boleh kosong
+                evidenceMedia: _vioEvidenceMediaTmp || '',
+                evidenceLink: evidenceLinkVal || ''
             });
+            _vioEvidenceMediaTmp = '';
             saveState();
             closeViolationModal();
             loadModule('violations');
@@ -3162,9 +3461,14 @@
                         </button>
                     </div>
 
-                    ${renderTableControls()}
+                    ${renderTableControls({ hideClassFilter: true, sortOptions: [
+                        { label: 'Default', value: 'DEFAULT' },
+                        { label: 'Username', value: 'username' },
+                        { label: 'Nama', value: 'name' },
+                        { label: 'Role', value: 'role' }
+                    ]})}
 
-                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden table-wrapper">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 dark:bg-slate-700/60 border-b border-slate-200 dark:border-slate-700 text-xs font-bold uppercase text-slate-600 dark:text-slate-300">
@@ -4238,6 +4542,54 @@
             loadModule('rplHub');
         }
 
+        // --- RPL GENERATOR VIEW (link diisi Super Admin, tampil seperti sub menu lain) ---
+        function renderRplGeneratorView() {
+            const isSuperAdmin = appState.currentUser && appState.currentUser.role === 'Super Admin';
+            const currentUrl = (appState.rplLinks && appState.rplLinks.generatorRpl) || '#';
+            return `
+                <div class="space-y-6 max-w-4xl">
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4 gap-4">
+                            <div>
+                                <span class="px-3 py-1 bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-300 font-bold rounded-lg text-xs uppercase tracking-wider">Format RPL BK</span>
+                                <h3 class="text-xl font-bold text-slate-900 dark:text-white mt-2">Generator RPL</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tautan ke aplikasi Generator RPL (Rencana Pelaksanaan Layanan) yang dapat menghasilkan format RPL otomatis sesuai kebutuhan layanan BK.</p>
+                            </div>
+                            <a href="${currentUrl}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 bg-navy-600 hover:bg-navy-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center space-x-2 shrink-0">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                                <span>BUKA GENERATOR RPL</span>
+                            </a>
+                        </div>
+
+                        ${isSuperAdmin ? `
+                            <div class="space-y-3 pt-2">
+                                <div class="flex items-center space-x-2">
+                                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+                                    <h4 class="font-bold text-slate-900 dark:text-white text-sm">Pengaturan Tautan Generator RPL (Khusus Super Admin):</h4>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="text" id="rplGeneratorInput" value="${currentUrl === '#' ? '' : currentUrl}" placeholder="https://docs.google.com/... atau URL aplikasi generator" class="flex-1 px-4 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-navy-600">
+                                    <button onclick="saveRplGeneratorLink()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center space-x-1.5 shrink-0">
+                                        <i data-lucide="save" class="w-4 h-4"></i>
+                                        <span>Simpan Link</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveRplGeneratorLink() {
+            const inputVal = document.getElementById('rplGeneratorInput') ? document.getElementById('rplGeneratorInput').value.trim() : '';
+            if (!appState.rplLinks) appState.rplLinks = {};
+            appState.rplLinks.generatorRpl = inputVal || '#';
+            saveState();
+            alert('Tautan Generator RPL berhasil disimpan!');
+            loadModule('rplHub', 'generatorRpl');
+        }
+
         // --- PROGRAM BK VIEW ---
         function renderProgramBkView(sub = 'capaianLayanan') {
             const titles = {
@@ -4245,7 +4597,8 @@
                 alurTujuan: { name: 'Alur Tujuan Layanan (ATL) BK', desc: 'Pemetaan tahapan dan alur pencapaian tujuan bimbingan dari fase awal hingga akhir.' },
                 prosem: { name: 'Program Semester (Prosem) BK', desc: 'Jadwal distribusi rencana pemberian pelayanan BK per minggu dalam semester aktif.' },
                 prota: { name: 'Program Tahunan (Prota) BK', desc: 'Rencana kerja tahunan komprehensif mencakup seluruh komponen dan bidang layanan.' },
-                actionPlan: { name: 'Action Plan BK', desc: 'Matriks operasional rencana aksi pelayanan BK mencakup bidang, tujuan, metode, & evaluasi.' }
+                actionPlan: { name: 'Action Plan BK', desc: 'Matriks operasional rencana aksi pelayanan BK mencakup bidang, tujuan, metode, & evaluasi.' },
+                paketLengkap: { name: 'Program BK Paket Lengkap', desc: 'Tautan terpusat ke seluruh dokumen Program BK (CL, ATL, Prosem, Prota, Action Plan) dalam satu paket.' }
             };
 
             const selectedSub = titles[sub] ? sub : 'capaianLayanan';
@@ -4639,6 +4992,8 @@
             currentSubMenu = sub;
             resetTableFilters();
             renderMainApp();
+            // Tutup sidebar di mobile saat memilih menu
+            setTimeout(closeSidebar, 50);
         }
 
         function loadModule(mod, sub = '') {
@@ -4718,7 +5073,11 @@
                     contentEl.innerHTML = renderProgramBkView(currentSubMenu || 'capaianLayanan');
                     break;
                 case 'rplHub':
-                    contentEl.innerHTML = renderRplHubView();
+                    if (currentSubMenu === 'generatorRpl') {
+                        contentEl.innerHTML = renderRplGeneratorView();
+                    } else {
+                        contentEl.innerHTML = renderRplHubView();
+                    }
                     break;
                 case 'users':
                     contentEl.innerHTML = renderUsersView();
