@@ -168,7 +168,7 @@
                 } catch (err) {
                     console.error('Error saat auto-sync Supabase:', err);
                 }
-            }, immediate ? 50 : 400);
+            }, immediate ? 50 : 5000);
         }
 
         // Tarik data terbaru dari Supabase
