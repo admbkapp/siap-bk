@@ -185,7 +185,7 @@
         // Otomatis simpan ke LocalStorage + Real-Time ke Supabase untuk semua akun.
         // Setiap perubahan data (input ketik, tambah/hapus/edit) memanggil saveState(),
         // sehingga data otomatis tersimpan ke database tanpa perlu klik tombol Simpan.
-        function saveState(immediate = false) {
+        function saveState( = false) {
             localStorage.setItem(DB_KEY, JSON.stringify(appState));
 
             if (isApplyingRemoteUpdate || !isSupabaseConfigured() || !sbClient) return;
@@ -215,7 +215,7 @@
                 } catch (err) {
                     console.error('Error saat auto-sync Supabase:', err);
                 }
-            }, immediate ? 50 : 2000);
+            }, immediate ? 50 : 5000);
         }
 
         // === Typing-aware render guard ===
