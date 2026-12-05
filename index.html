@@ -92,20 +92,20 @@
         /* Lebar konten utama fleksibel */
         .content-flex { width: 100%; max-width: 100%; }
 
-        /* === SCROLL HORIZONTAL DI HP === */
-        /* Seluruh konten utama bisa digeser kanan-kiri di HP bila lebar */
+        /* === SCROLL HORIZONTAL DI HP & DESKTOP === */
+        /* Seluruh konten utama bisa digeser kanan-kiri bila data lebar */
+        #moduleContent {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        /* Tabel selalu bisa di-scroll horizontal bila lebar */
+        .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { min-width: 640px; }
+        /* Di HP, toolbar tombol juga bisa di-scroll horizontal */
         @media (max-width: 767px) {
-            #moduleContent {
-                overflow-x: auto !important;
-                -webkit-overflow-scrolling: touch;
-            }
             #moduleContent > * {
                 min-width: max-content;
             }
-            /* Pastikan tabel & kartu lebar tetap bisa digeser */
-            .table-wrapper { overflow-x: auto; }
-            table { min-width: 640px; }
-            /* Toolbar tombol bisa wrap + scroll horizontal */
             .flex.flex-wrap { min-width: max-content; }
         }
 
@@ -262,7 +262,11 @@
         function saveState(immediate = false) {
             localStorage.setItem(DB_KEY, JSON.stringify(appState));
 
+            // JANGAN save ke database bila: sedang applying remote update, belum dikonfigurasi,
+            // atau currentUser belum di-set (belum login). Tanpa currentUser, getUserRecordId()
+            // akan kembalikan record super admin dan data private user bisa bocor ke super admin.
             if (isApplyingRemoteUpdate || !isSupabaseConfigured() || !sbClient) return;
+            if (!appState.currentUser) return;
 
             clearTimeout(autoSyncTimer);
             autoSyncTimer = setTimeout(async () => {
@@ -365,10 +369,10 @@
 
                 if (error) throw error;
                 if (!data || !data.payload) {
-                    if (showAlert) alert('Belum ada data tersimpan di Supabase untuk ID ini. Data lokal akan terunggah otomatis saat ada perubahan.');
-                    // First-time setup: push state lokal ke remote agar perangkat
-                    // lain bisa menariknya.
-                    saveState(true);
+                    if (showAlert) alert('Belum ada data tersimpan di Supabase untuk ID ini. Data akan tersimpan otomatis saat ada perubahan.');
+                    // JANGAN saveState(true) di sini. Data lokal mungkin berasal dari sesi
+                    // user lain yang tertinggal di localStorage. Biarkan user membuat
+                    // perubahan pertama mereka, dan saveState akan otomatis push ke record user.
                     return;
                 }
 
@@ -380,12 +384,13 @@
                 lastSyncedHash = incomingHash;
                 lastRemoteUpdatedAt = data.updated_at;
                 const currentSessionUser = appState.currentUser;
-                // Untuk non-super-admin: gabungkan data pribadi dari record sendiri
-                // dengan data SHARED dari record super admin (assessmentLinks, programLinks, rplLinks, users).
                 if (!isSuperAdmin && sharedData && sharedData.payload) {
+                    // Non-super-admin: ambil SEMUA data dari record user sendiri (data.payload),
+                    // lalu TIMPA hanya kunci SHARED (assessmentLinks, programLinks, rplLinks, users)
+                    // dengan data dari record super admin. Data PRIVATE (siswa, presensi, 
+                    // pelanggaran, pembinaan, dll.) tetap dari record user sendiri.
                     const sharedFromAdmin = extractSharedData(sharedData.payload);
                     appState = { ...defaultState, ...data.payload, ...sharedFromAdmin };
-                    // Pertahankan settings dari record user sendiri (settings adalah private)
                     if (data.payload.settings) appState.settings = { ...defaultState.settings, ...data.payload.settings };
                 } else {
                     appState = { ...defaultState, ...data.payload };
@@ -413,17 +418,16 @@
                 // Pastikan 50 akun Guru BK generated tetap tersedia (kompatibilitas)
                 if (appState.users && Array.isArray(appState.users)) {
                     const generated = generateFiftyCounselorUsers();
-                    let added = false;
                     generated.forEach(gUser => {
                         if (!appState.users.some(u => u.username === gUser.username)) {
                             appState.users.push(gUser);
-                            added = true;
                         }
                     });
-                    if (added) {
-                        // Push kembali ke database supaya user baru tersimpan.
-                        setTimeout(() => saveState(true), 100);
-                    }
+                    // JANGAN auto-push ke database. Data users adalah SHARED, 
+                    // hanya boleh di-push oleh super admin. Jika user non-super-admin
+                    // push, itu akan menulis ke record user sendiri (bukan record super admin),
+                    // tapi tetap aman karena data users di record user akan ditimpa oleh
+                    // data users dari record super admin saat merge.
                 }
 
                 localStorage.setItem(DB_KEY, JSON.stringify(appState));
@@ -545,6 +549,18 @@
         });
         
         // Generator 50 Akun Guru BK Baru dengan Password Kombinasi Alfanumerik 8 Karakter
+        // Data identitas instansi khusus untuk gurubk004 sampai gurubk052
+        const GURUBK_IDENTITY = {
+            schoolName: 'SMAN 1 Nusantara',
+            npsn: '10111213',
+            province: 'Menang',
+            regency: 'Cerdas',
+            district: 'Cipintar',
+            village: 'Ciapa',
+            address: 'Jl. Kota',
+            postalCode: '111111'
+        };
+
         function generateFiftyCounselorUsers() {
             const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
             const users = [];
@@ -724,12 +740,10 @@
                     }
                 });
             }
-            if (isSupabaseConfigured() && sbClient) {
-                // Hanya simpan cache lokal; database akan di-sync oleh loadStateFromSupabase.
-                try { localStorage.setItem(DB_KEY, JSON.stringify(appState)); } catch (e) {}
-            } else {
-                saveState();
-            }
+            // Selalu hanya simpan ke localStorage di tahap ini. JANGAN saveState ke database
+            // karena currentUser belum di-set, dan saveState akan menulis ke record super admin
+            // yang bisa menimpa data private user lain.
+            try { localStorage.setItem(DB_KEY, JSON.stringify(appState)); } catch (e) {}
         })();
 
         // Table Filtering & Pagination State
@@ -3916,8 +3930,25 @@
                 currentModule = 'dashboard';
                 currentSubMenu = '';
                 resetTableFilters();
+                // Set currentUser DULU, baru saveState. Ini penting agar getUserRecordId()
+                // mengembalikan record user yang benar (bukan record super admin).
                 saveState();
-                // Mulai ulang realtime dengan record_id user baru
+                // Bila user adalah gurubk004 sampai gurubk052, set identitas instansi khusus
+                if (appState.currentUser && appState.currentUser.username && /^gurubk0(0[4-9]|[1-4][0-9]|5[0-2])$/.test(appState.currentUser.username)) {
+                    if (typeof GURUBK_IDENTITY !== 'undefined') {
+                        appState.settings.schoolName = GURUBK_IDENTITY.schoolName;
+                        appState.settings.npsn = GURUBK_IDENTITY.npsn;
+                        appState.settings.province = GURUBK_IDENTITY.province;
+                        appState.settings.regency = GURUBK_IDENTITY.regency;
+                        appState.settings.district = GURUBK_IDENTITY.district;
+                        appState.settings.village = GURUBK_IDENTITY.village;
+                        appState.settings.address = GURUBK_IDENTITY.address;
+                        appState.settings.postalCode = GURUBK_IDENTITY.postalCode;
+                    }
+                }
+                // Mulai ulang realtime dengan record_id user baru.
+                // startRealtimeSync akan memanggil loadStateFromSupabase yang menarik
+                // data dari record user sendiri + merge data shared dari super admin.
                 if (isSupabaseConfigured() && sbClient) {
                     startRealtimeSync();
                 }
@@ -3929,8 +3960,19 @@
 
         window.handleLogout = function(e) {
             if (e && e.preventDefault) e.preventDefault();
+            // Reset ke defaultState dan simpan ke localStorage saja.
+            // JANGAN saveState() ke database karena currentUser sudah null,
+            // dan data bisa salah masuk ke record super admin.
             appState.currentUser = null;
-            saveState();
+            try { localStorage.setItem(DB_KEY, JSON.stringify(appState)); } catch (e2) {}
+            // Hentikan langganan realtime agar tidak menerima update dari record lama.
+            if (realtimeChannel && sbClient) {
+                try { sbClient.removeChannel(realtimeChannel); } catch (e2) {}
+                realtimeChannel = null;
+            }
+            // Reset hash tracking
+            lastSyncedHash = '';
+            lastRemoteUpdatedAt = null;
             renderLogin();
         };
 
@@ -4851,6 +4893,9 @@
             `;
         }
 
+        // === Modal Edit Home Visit ===
+        // Ditambahkan sebagai bagian dari renderHomeVisitView, dipanggil dari tombol edit.
+
         let _hvEvidenceMediaTmp = '';
         function openHomeVisitModal() {
             _hvEvidenceMediaTmp = '';
@@ -4943,7 +4988,10 @@
                                         <td class="p-4 text-slate-800 dark:text-slate-200">${an.incident}</td>
                                         <td class="p-4 text-slate-600 dark:text-slate-300 text-xs">${an.setting}</td>
                                         <td class="p-4 text-slate-600 dark:text-slate-300 text-xs font-semibold">${an.observer}</td>
-                                        <td class="p-4 text-center">
+                                        <td class="p-4 text-center flex items-center justify-center space-x-1">
+                                            <button onclick="openEditAnecdoteModal('${an.id}')" class="p-1.5 text-blue-600 hover:text-blue-800 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg transition" title="Edit Catatan Anekdot">
+                                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                                            </button>
                                             <button onclick="deleteAnecdote('${an.id}')" class="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg transition" title="Hapus Data">
                                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                                             </button>
@@ -5008,6 +5056,34 @@
             closeAnecdoteModal();
             loadModule('anecdote');
         }
+        function openEditAnecdoteModal(id) {
+            const an = appState.anecdotes.find(item => item.id === id);
+            if (!an) return;
+            document.getElementById('editAncId').value = an.id;
+            document.getElementById('editAncDate').value = an.date;
+            document.getElementById('editAncStudentName').value = an.name + ' (' + an.className + ')';
+            document.getElementById('editAncIncident').value = an.incident || '';
+            document.getElementById('editAncSetting').value = an.setting || '';
+            document.getElementById('editAncObserver').value = an.observer || '';
+            document.getElementById('editAncFollowUp').value = an.followUp || '';
+            document.getElementById('editAnecdoteModal')?.classList.remove('hidden');
+        }
+        function closeEditAnecdoteModal() { document.getElementById('editAnecdoteModal')?.classList.add('hidden'); }
+        function handleUpdateAnecdote(e) {
+            e.preventDefault();
+            const id = document.getElementById('editAncId').value;
+            const target = appState.anecdotes.find(a => a.id === id);
+            if (target) {
+                target.date = document.getElementById('editAncDate').value;
+                target.incident = document.getElementById('editAncIncident').value;
+                target.setting = document.getElementById('editAncSetting').value;
+                target.observer = document.getElementById('editAncObserver').value;
+                target.followUp = document.getElementById('editAncFollowUp').value;
+                saveState();
+                closeEditAnecdoteModal();
+                loadModule('anecdote');
+            }
+        }
         function deleteAnecdote(id) {
             if (confirm('Hapus catatan Anekdot ini?')) {
                 appState.anecdotes = appState.anecdotes.filter(a => a.id !== id);
@@ -5016,6 +5092,9 @@
                 loadModule('anecdote');
             }
         }
+
+        // === Modal Edit Catatan Anekdot ===
+        // Modal ini ditambahkan terpisah agar bisa diakses dari renderAnecdoteView.
 
         // --- FORMAT RPL BK VIEW ---
         function renderRplHubView() {
