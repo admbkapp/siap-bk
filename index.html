@@ -273,6 +273,40 @@
             }
         }
 
+        // Dipanggil ketika user mengubah username mereka sendiri.
+        // Fungsi ini memindahkan record user dari username lama ke username baru
+        // agar data private (siswa, pelanggaran, dll.) tidak hilang.
+        async function migrateUserRecord(oldUsername, newUsername) {
+            if (!isSupabaseConfigured() || !sbClient) return;
+            try {
+                const base = SUPABASE_CONFIG.recordId || 'sman1nusantara_main';
+                const oldRecordId = base + '_' + oldUsername;
+                const newRecordId = base + '_' + newUsername;
+                // Tarik record user lama
+                const { data, error } = await sbClient
+                    .from('app_state')
+                    .select('payload')
+                    .eq('record_id', oldRecordId)
+                    .maybeSingle();
+                if (error || !data || !data.payload) {
+                    console.warn('migrateUserRecord: record lama tidak ditemukan:', oldRecordId);
+                    return;
+                }
+                // Insert record baru dengan username baru
+                await sbClient.from('app_state').insert({
+                    record_id: newRecordId,
+                    payload: data.payload,
+                    updated_at: new Date().toISOString(),
+                    updated_by: newUsername
+                });
+                // Hapus record lama
+                await sbClient.from('app_state').delete().eq('record_id', oldRecordId);
+                console.log('Record user dipindahkan dari', oldRecordId, 'ke', newRecordId);
+            } catch (err) {
+                console.error('Error migrateUserRecord:', err);
+            }
+        }
+
         // Dipanggil ketika super admin mengubah credential seorang user.
         // Fungsi ini mengupdate record user yang bersangkutan (jika record ada),
         // sehingga user tersebut tetap bisa login dengan credential baru
@@ -4297,15 +4331,22 @@
 
             // Sync with current user active session
             const oldUsername = appState.currentUser.username;
+            const userId = appState.currentUser.id;
+            const usernameChanged = newUsername !== oldUsername;
             appState.currentUser.username = newUsername;
             appState.currentUser.name = newName;
             appState.currentUser.password = newPassword;
 
-            saveState();
+            saveState(true);
             // Sinkronkan kredensial ke record super admin agar login di perangkat
             // manapun tetap bisa pakai credential terbaru.
             if (appState.currentUser.role !== 'Super Admin') {
-                syncUserCredentialsToSuperAdmin(appState.currentUser.id, newUsername, newName, newPassword);
+                syncUserCredentialsToSuperAdmin(userId, newUsername, newName, newPassword);
+                // Jika username berubah, pindahkan record user dari username lama ke username baru
+                // agar data private (siswa, pelanggaran, dll.) tidak hilang.
+                if (usernameChanged) {
+                    migrateUserRecord(oldUsername, newUsername);
+                }
             }
             alert('Data akun Anda (Username, Nama, dan Password) berhasil diperbarui!\nData telah tersinkron ke server dan dapat digunakan untuk login di perangkat manapun.');
             renderMainApp();
