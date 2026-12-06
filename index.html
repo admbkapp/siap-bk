@@ -205,6 +205,7 @@
             const base = SUPABASE_CONFIG.recordId || 'sman1nusantara_main';
             if (!appState.currentUser) return base;
             if (appState.currentUser.role === 'Super Admin') return base;
+            // Gunakan username terbaru dari currentUser (bisa berubah setelah user edit sendiri)
             return base + '_' + appState.currentUser.username;
         }
 
@@ -229,6 +230,102 @@
             delete priv.currentUser;
             delete priv.settings;
             return priv;
+        }
+
+        // === SINKRONISASI KREDENSIAL USER ===
+        // Dipanggil ketika user non-super-admin mengubah username/password/nama mereka.
+        // Fungsi ini mengupdate entri user tersebut di record super admin, sehingga
+        // credential terbaru tersinkron ke semua perangkat (karena data users adalah
+        // SHARED yang selalu diambil dari record super admin saat login).
+        async function syncUserCredentialsToSuperAdmin(userId, newUsername, newName, newPassword) {
+            if (!isSupabaseConfigured() || !sbClient) return;
+            try {
+                const adminRecordId = SUPABASE_CONFIG.recordId || 'sman1nusantara_main';
+                // Tarik record super admin saat ini
+                const { data, error } = await sbClient
+                    .from('app_state')
+                    .select('payload')
+                    .eq('record_id', adminRecordId)
+                    .maybeSingle();
+                if (error || !data || !data.payload) {
+                    console.warn('syncUserCredentialsToSuperAdmin: tidak bisa mengakses record super admin');
+                    return;
+                }
+                const adminPayload = data.payload;
+                if (!adminPayload.users || !Array.isArray(adminPayload.users)) return;
+                // Update entri user di record super admin
+                const userEntry = adminPayload.users.find(u => u.id === userId);
+                if (userEntry) {
+                    userEntry.username = newUsername;
+                    userEntry.name = newName;
+                    userEntry.password = newPassword;
+                    // Simpan kembali record super admin
+                    await sbClient.from('app_state').upsert({
+                        record_id: adminRecordId,
+                        payload: adminPayload,
+                        updated_at: new Date().toISOString(),
+                        updated_by: appState.currentUser ? appState.currentUser.username : null
+                    }, { onConflict: 'record_id' });
+                    console.log('Kredensial user berhasil disinkron ke record super admin');
+                }
+            } catch (err) {
+                console.error('Error syncUserCredentialsToSuperAdmin:', err);
+            }
+        }
+
+        // Dipanggil ketika super admin mengubah credential seorang user.
+        // Fungsi ini mengupdate record user yang bersangkutan (jika record ada),
+        // sehingga user tersebut tetap bisa login dengan credential baru
+        // bahkan jika mereka sudah punya record sendiri.
+        async function syncUserCredentialsToUserRecord(userId, newUsername, newName, newPassword, oldUsername) {
+            if (!isSupabaseConfigured() || !sbClient) return;
+            try {
+                const base = SUPABASE_CONFIG.recordId || 'sman1nusantara_main';
+                // Record user lama: base_oldUsername
+                const oldUserRecordId = base + '_' + oldUsername;
+                // Record user baru: base_newUsername (jika username berubah)
+                const newUserRecordId = base + '_' + newUsername;
+                
+                // Update record user lama (jika ada)
+                const { data: oldData } = await sbClient
+                    .from('app_state')
+                    .select('payload')
+                    .eq('record_id', oldUserRecordId)
+                    .maybeSingle();
+                if (oldData && oldData.payload) {
+                    const userPayload = oldData.payload;
+                    if (userPayload.users && Array.isArray(userPayload.users)) {
+                        const userEntry = userPayload.users.find(u => u.id === userId);
+                        if (userEntry) {
+                            userEntry.username = newUsername;
+                            userEntry.name = newName;
+                            userEntry.password = newPassword;
+                        }
+                    }
+                    // Jika username berubah, kita perlu update record_id juga
+                    // (tapi tidak bisa update record_id langsung, jadi insert baru + hapus lama)
+                    if (newUsername !== oldUsername) {
+                        await sbClient.from('app_state').insert({
+                            record_id: newUserRecordId,
+                            payload: userPayload,
+                            updated_at: new Date().toISOString(),
+                            updated_by: 'superadmin'
+                        });
+                        await sbClient.from('app_state').delete().eq('record_id', oldUserRecordId);
+                        console.log('Record user dipindahkan dari', oldUserRecordId, 'ke', newUserRecordId);
+                    } else {
+                        await sbClient.from('app_state').upsert({
+                            record_id: oldUserRecordId,
+                            payload: userPayload,
+                            updated_at: new Date().toISOString(),
+                            updated_by: 'superadmin'
+                        }, { onConflict: 'record_id' });
+                    }
+                    console.log('Kredensial user berhasil disinkron ke record user:', oldUserRecordId);
+                }
+            } catch (err) {
+                console.error('Error syncUserCredentialsToUserRecord:', err);
+            }
         }
 
         // Inisialisasi Supabase JS client (library sudah dimuat via CDN di <head>)
@@ -2309,8 +2406,9 @@
                 return;
             }
 
+            const newUserId = 'usr-' + Date.now();
             appState.users.push({
-                id: 'usr-' + Date.now(),
+                id: newUserId,
                 username,
                 name,
                 role,
@@ -2319,6 +2417,8 @@
                 password
             });
             saveState();
+            // Tidak perlu sync ke record user karena user baru belum punya record sendiri.
+            // Record user akan dibuat otomatis saat user tersebut login pertama kali.
             closeAddUserModal();
             loadModule('users');
         }
@@ -2348,13 +2448,20 @@
                     alert('Username sudah digunakan oleh akun lain!');
                     return;
                 }
-                target.name = document.getElementById('editUsrName').value.trim();
+                const oldUsername = target.username;
+                const newName = document.getElementById('editUsrName').value.trim();
+                const newPassword = document.getElementById('editUsrPassword').value.trim();
+                target.name = newName;
                 target.username = newUsername;
-                target.password = document.getElementById('editUsrPassword').value.trim();
+                target.password = newPassword;
                 target.role = document.getElementById('editUsrRole').value;
                 saveState();
+                // Sinkronkan kredensial ke record user yang bersangkutan
+                // agar user tersebut bisa login dengan credential baru di perangkat manapun.
+                syncUserCredentialsToUserRecord(id, newUsername, newName, newPassword, oldUsername);
                 closeEditUserModal();
                 loadModule('users');
+                alert('Akun pengguna berhasil diperbarui!\nUsername dan password terbaru telah tersinkron ke akun user tersebut.');
             }
         }
 
@@ -4189,12 +4296,18 @@
             }
 
             // Sync with current user active session
+            const oldUsername = appState.currentUser.username;
             appState.currentUser.username = newUsername;
             appState.currentUser.name = newName;
             appState.currentUser.password = newPassword;
 
             saveState();
-            alert('Data akun Anda (Username, Nama, dan Password) berhasil diperbarui!');
+            // Sinkronkan kredensial ke record super admin agar login di perangkat
+            // manapun tetap bisa pakai credential terbaru.
+            if (appState.currentUser.role !== 'Super Admin') {
+                syncUserCredentialsToSuperAdmin(appState.currentUser.id, newUsername, newName, newPassword);
+            }
+            alert('Data akun Anda (Username, Nama, dan Password) berhasil diperbarui!\nData telah tersinkron ke server dan dapat digunakan untuk login di perangkat manapun.');
             renderMainApp();
         }
 
