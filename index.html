@@ -4521,7 +4521,7 @@
             if (!letterFormData.studentName) letterFormData.studentName = targetStudent.name;
             if (!letterFormData.studentNisn) letterFormData.studentNisn = targetStudent.nisn;
             if (!letterFormData.studentClass) letterFormData.studentClass = targetStudent.className;
-            if (!letterFormData.parentName) letterFormData.parentName = `Bpk/Ibu Wali ${targetStudent.name}`;
+            if (!letterFormData.parentName) letterFormData.parentName = `Bapak/Ibu Wali ${targetStudent.name}`;
             if (!letterFormData.counselorName) letterFormData.counselorName = st.counselor;
             if (!letterFormData.counselorNip) letterFormData.counselorNip = st.counselorNip;
             if (!letterFormData.principalName) letterFormData.principalName = st.principal;
@@ -4728,19 +4728,21 @@
                     case 'panggilanSiswa':
                         return `
                             <div class="flex justify-between items-start text-xs font-sans mb-4">
-                                <div class="space-y-1">
-                                    <p><strong>Nomor:</strong> ${letterFormData.docNo}</p>
-                                    <p><strong>Lampiran:</strong> -</p>
-                                    <p><strong>Hal:</strong> <u>${letterFormData.halStr}</u></p>
+                                <div class="space-y-0.5">
+                                    <div class="flex"><span class="w-20 font-semibold">Nomor</span><span class="w-3">:</span><span>${letterFormData.docNo}</span></div>
+                                    <div class="flex"><span class="w-20 font-semibold">Lampiran</span><span class="w-3">:</span><span>-</span></div>
+                                    <div class="flex"><span class="w-20 font-semibold">Hal</span><span class="w-3">:</span><span><u>${letterFormData.halStr}</u></span></div>
                                 </div>
                                 <div class="text-right">
                                     <p>${st.district || 'Sepaku'}, ${letterFormData.dateStr}</p>
-                                    <p class="mt-1">Kepada Yth. Peserta Didik:</p>
-                                    <p><strong>${letterFormData.studentName} (${letterFormData.studentClass})</strong></p>
-                                    <p>di Tempat</p>
                                 </div>
                             </div>
                             <div class="space-y-3 font-sans text-xs text-justify">
+                                <div class="mb-2">
+                                    <p>Yth. Peserta Didik:</p>
+                                    <p><strong>${letterFormData.studentName} (${letterFormData.studentClass})</strong></p>
+                                    <p>di Tempat</p>
+                                </div>
                                 <p>Dengan ini diminta kehadiran Saudara/i untuk menemui Guru Bimbingan Konseling dalam rangka sesi konseling individual dan bimbingan rutin:</p>
                                 <div class="pl-4 space-y-1 font-sans text-xs my-2">
                                     <div class="flex"><span class="w-40 font-semibold">Hari / Tanggal</span><span class="w-4">:</span><span>${letterFormData.dayDate}</span></div>
@@ -4771,19 +4773,21 @@
                     default:
                         return `
                             <div class="flex justify-between items-start text-xs font-sans mb-4">
-                                <div class="space-y-1">
-                                    <p><strong>Nomor:</strong> ${letterFormData.docNo}</p>
-                                    <p><strong>Lampiran:</strong> -</p>
-                                    <p><strong>Hal:</strong> <u>${letterFormData.halStr}</u></p>
+                                <div class="space-y-0.5">
+                                    <div class="flex"><span class="w-20 font-semibold">Nomor</span><span class="w-3">:</span><span>${letterFormData.docNo}</span></div>
+                                    <div class="flex"><span class="w-20 font-semibold">Lampiran</span><span class="w-3">:</span><span>-</span></div>
+                                    <div class="flex"><span class="w-20 font-semibold">Hal</span><span class="w-3">:</span><span><u>${letterFormData.halStr}</u></span></div>
                                 </div>
                                 <div class="text-right">
                                     <p>${st.district || 'Sepaku'}, ${letterFormData.dateStr}</p>
-                                    <p class="mt-1">Kepada Yth.</p>
-                                    <p><strong>${letterFormData.parentName}</strong></p>
-                                    <p>di Tempat</p>
                                 </div>
                             </div>
                             <div class="space-y-3 font-sans text-xs text-justify">
+                                <div class="mb-2">
+                                    <p>Yth. Bapak/Ibu Orang Tua/Wali:</p>
+                                    <p><strong>${letterFormData.parentName}</strong></p>
+                                    <p>di Tempat</p>
+                                </div>
                                 <p>Dengan hormat,</p>
                                 <p>Dalam rangka menjalin komunikasi efektif serta musyawarah bersama demi kebaikan dan kelancaran proses pembelajaran putra/putri Bapak/Ibu, kami mengundang kehadiran Bapak/Ibu Orang Tua/Wali dari peserta didik:</p>
                                 <div class="pl-4 space-y-1 font-sans text-xs my-2">
@@ -4916,7 +4920,7 @@
                             </div>
                         </div>
 
-                        <div style="height: 2.5em;"></div>
+                        <div style="height: 1.2em;"></div>
 
                         ${renderDocBody()}
                     </div>
@@ -4936,7 +4940,7 @@
                 letterFormData.studentName = matched.name;
                 letterFormData.studentNisn = matched.nisn;
                 letterFormData.studentClass = matched.className;
-                letterFormData.parentName = `Bpk/Ibu Wali ${matched.name}`;
+                letterFormData.parentName = `Bapak/Ibu Wali ${matched.name}`;
                 loadModule('suratCinta', currentSubMenu);
             }
         }
@@ -5809,7 +5813,7 @@
             html += '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->';
             html += '<style>';
             html += 'body { font-family: "Times New Roman", Times, serif; padding: 25px; color: #111; line-height: 1.5; font-size: 12pt; }';
-            html += '.kop { border-bottom: 3px double #000; padding-bottom: 0; margin-bottom: 40px; display: table; width: 100%; }';
+            html += '.kop { border-bottom: 3px double #000; padding-bottom: 0; margin-bottom: 20px; display: table; width: 100%; }';
             html += '.kop-left, .kop-right { width: 70px; height: 70px; display: table-cell; vertical-align: middle; text-align: center; }';
             html += '.kop-text { text-align: center; display: table-cell; vertical-align: middle; }';
             html += '.kop-text h4 { margin: 0; font-size: 11pt; font-weight: bold; text-transform: uppercase; }';
@@ -6211,7 +6215,7 @@
                     <title>${moduleTitle}</title>
                     <style>
                         body { font-family: 'Times New Roman', Times, serif; padding: 25px; color: #111; line-height: 1.4; }
-                        .kop { border-bottom: 3px double #000; padding-bottom: 0; margin-bottom: 40px; display: flex; align-items: center; justify-content: space-between; }
+                        .kop { border-bottom: 3px double #000; padding-bottom: 0; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
                         .kop-text { text-align: center; flex: 1; }
                         .kop-text h4 { margin: 0; font-size: 13px; font-weight: bold; text-transform: uppercase; }
                         .kop-text h2 { margin: 2px 0; font-size: 16px; font-weight: bold; text-transform: uppercase; }
