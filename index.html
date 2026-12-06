@@ -936,10 +936,12 @@
             loadModule(currentModule, currentSubMenu);
         }
 
-        function renderWordExportControls(mod, items) {
+        function renderWordExportControls(mod, items, idKey) {
             const set = getSelectedSet(mod);
             const selectedCount = set.size;
-            const visibleIds = items.map(item => item.id);
+            // Gunakan idKey jika diberikan (mis. 'nisn' untuk presensi), default 'id'
+            const key = idKey || 'id';
+            const visibleIds = items.map(item => item[key]);
             const allVisibleSelected = visibleIds.length > 0 && visibleIds.every(id => set.has(id));
             const encodedIds = encodeURIComponent(JSON.stringify(visibleIds));
 
@@ -2741,7 +2743,7 @@
                             </select>
                         </div>
                         <div class="flex items-center space-x-2 flex-wrap gap-2">
-                            ${renderWordExportControls('attendance', processed.items)}
+                            ${renderWordExportControls('attendance', processed.items, 'nisn')}
                             <button onclick="downloadAttendanceExcelTemplate()" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl transition flex items-center space-x-1.5">
                                 <i data-lucide="download" class="w-4 h-4"></i><span>Template Presensi</span>
                             </button>
@@ -4893,7 +4895,7 @@
                     </div>
 
                     <div id="suratPrintArea" class="bg-white text-slate-900 p-10 rounded-2xl shadow-lg border border-slate-200 max-w-4xl mx-auto font-serif text-sm leading-relaxed space-y-4">
-                        <div class="border-b-4 border-double border-slate-900 pb-3 flex items-center justify-between space-x-4">
+                        <div class="border-b-4 border-double border-slate-900 flex items-center justify-between space-x-4">
                             <div class="w-20 h-20 flex items-center justify-center shrink-0">
                                 <img src="${st.logoLeft || 'SIAP BK Counseling Badge-photoaidcom-cropped.jpg'}" alt="Logo Kiri" class="max-w-full max-h-full object-contain" onerror="this.onerror=null; this.src='https://placehold.co/100x100/102a43/ffffff?text=KIRI'">
                             </div>
@@ -4913,6 +4915,8 @@
                                 `}
                             </div>
                         </div>
+
+                        <div style="height: 2.5em;"></div>
 
                         ${renderDocBody()}
                     </div>
@@ -5805,7 +5809,7 @@
             html += '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->';
             html += '<style>';
             html += 'body { font-family: "Times New Roman", Times, serif; padding: 25px; color: #111; line-height: 1.5; font-size: 12pt; }';
-            html += '.kop { border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 40px; display: table; width: 100%; }';
+            html += '.kop { border-bottom: 3px double #000; padding-bottom: 0; margin-bottom: 40px; display: table; width: 100%; }';
             html += '.kop-left, .kop-right { width: 70px; height: 70px; display: table-cell; vertical-align: middle; text-align: center; }';
             html += '.kop-text { text-align: center; display: table-cell; vertical-align: middle; }';
             html += '.kop-text h4 { margin: 0; font-size: 11pt; font-weight: bold; text-transform: uppercase; }';
@@ -5876,6 +5880,8 @@
             currentModule = mod;
             currentSubMenu = sub;
             resetTableFilters();
+            // Reset semua centang saat pindah menu agar centang tidak terbawa ke menu lain.
+            selectedExportIds = {};
             renderMainApp();
             // Sidebar di HP tetap terbuka setelah klik menu (tidak sembunyi otomatis).
             // User bisa tutup via tombol panah kembali atau backdrop.
@@ -6205,7 +6211,7 @@
                     <title>${moduleTitle}</title>
                     <style>
                         body { font-family: 'Times New Roman', Times, serif; padding: 25px; color: #111; line-height: 1.4; }
-                        .kop { border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+                        .kop { border-bottom: 3px double #000; padding-bottom: 0; margin-bottom: 40px; display: flex; align-items: center; justify-content: space-between; }
                         .kop-text { text-align: center; flex: 1; }
                         .kop-text h4 { margin: 0; font-size: 13px; font-weight: bold; text-transform: uppercase; }
                         .kop-text h2 { margin: 2px 0; font-size: 16px; font-weight: bold; text-transform: uppercase; }
