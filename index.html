@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <!-- Cegah browser menyimpan password Supabase sebagai login credential -->
+    <meta name="robots" content="noindex, nofollow">
     <title>SIAP BK — Sistem Informasi Administrasi Pelayanan Bimbingan dan Konseling</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -44,6 +46,15 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Cegah browser mendeteksi field password Supabase dan menampilkan popup "Save password" */
+        input[type="password"] { -webkit-text-security: disc !important; }
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+            -webkit-text-fill-color: transparent;
+            transition: background-color 5000s ease-in-out 0s;
+        }
 
         /* === RESPONSIVE LAYOUT (HP / Mobile) === */
         /* Sidebar: di HP jadi off-canvas drawer yang dibuka via tombol hamburger.
@@ -376,7 +387,12 @@
                 }
                 sbClient = window.supabase.createClient(SUPABASE_CONFIG.url, getApiKey(SUPABASE_CONFIG), {
                     realtime: { params: { eventsPerSecond: 2 } },
-                    auth: { persistSession: false }
+                    auth: {
+                        persistSession: false,
+                        autoRefreshToken: false,
+                        detectSessionInUrl: false,
+                        flowType: 'implicit'
+                    }
                 });
                 console.log('Supabase client berhasil diinisialisasi untuk recordId:', SUPABASE_CONFIG.recordId);
             } catch (e) {
@@ -780,7 +796,7 @@
             ],
             // Asesmen BK Dynamic Links
             assessmentLinks: {
-                sosiometri: 'https://docs.google.com/forms/d/e/1FAIpQLSc_example_sosiometri/viewform',
+                sosiometri: 'https://admbkapp.github.io/sosiometri-pro/',
                 dcm: 'https://docs.google.com/forms/d/e/1FAIpQLSc_example_dcm/viewform',
                 itp: 'https://docs.google.com/forms/d/e/1FAIpQLSc_example_itp/viewform',
                 akpd: 'https://docs.google.com/forms/d/e/1FAIpQLSc_example_akpd/viewform',
@@ -4035,15 +4051,15 @@
                                 ${errorMessage}
                             </div>
                         ` : ''}
-                        <form onsubmit="handleLogin(event)" class="space-y-4 text-left">
+                        <form onsubmit="handleLogin(event)" autocomplete="off" class="space-y-4 text-left">
                             <div>
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Username</label>
-                                <input type="text" id="loginUsername" required placeholder="Masukkan username..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600">
+                                <input type="text" id="loginUsername" required autocomplete="off" placeholder="Masukkan username..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Password</label>
                                 <div class="relative">
-                                    <input type="password" id="loginPassword" required placeholder="Masukkan password..." class="w-full px-4 py-2.5 pr-11 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600">
+                                    <input type="password" id="loginPassword" required autocomplete="new-password" placeholder="Masukkan password..." class="w-full px-4 py-2.5 pr-11 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600">
                                     <button type="button" onclick="toggleLoginPassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" title="Tampilkan/sembunyikan password">
                                         <i data-lucide="eye" class="w-5 h-5" id="loginPasswordEyeIcon"></i>
                                     </button>
@@ -4392,7 +4408,7 @@
         function renderAssessmentView(sub = 'sosiometri') {
             const validSub = (sub && typeof sub === 'string') ? sub : 'sosiometri';
             const titles = {
-                sosiometri: { name: 'Sosiometri', desc: 'Asesmen hubungan sosial dan dinamika interaksi antar peserta didik.' },
+                sosiometri: { name: 'Sosiometri', desc: 'Aplikasi Sosiometri & Sosiogram — pemetaan hubungan sosial antar peserta didik secara otomatis.' },
                 dcm: { name: 'DCM (Daftar Cek Masalah)', desc: 'Inventori pengungkapan masalah pribadi, sosial, belajar, dan karir.' },
                 itp: { name: 'ITP (Inventori Tugas Perkembangan)', desc: 'Asesmen tingkat pencapaian tugas perkembangan peserta didik.' },
                 akpd: { name: 'AKPD (Angket Kebutuhan Peserta Didik)', desc: 'Instrumen identifikasi kebutuhan program bimbingan dan konseling.' },
@@ -4404,6 +4420,56 @@
             const currentUrl = (appState.assessmentLinks && appState.assessmentLinks[validSub]) ? appState.assessmentLinks[validSub] : '#';
             const isSuperAdmin = appState.currentUser && appState.currentUser.role === 'Super Admin';
 
+            // === SOSIOMETRI: TAMPIL SEBAGAI IFRAME EMBEDDED ===
+            if (validSub === 'sosiometri') {
+                const DEFAULT_SOSIOMETRI_URL = 'https://admbkapp.github.io/sosiometri-pro/';
+                const sosiometriUrl = (currentUrl && currentUrl !== '#') ? currentUrl : DEFAULT_SOSIOMETRI_URL;
+                return `
+                    <div class="space-y-4">
+                        <div class="bg-white dark:bg-slate-800 p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3 gap-3">
+                                <div>
+                                    <span class="px-3 py-1 bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300 font-bold rounded-lg text-xs uppercase tracking-wider">Instrumen Asesmen BK</span>
+                                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">${info.name}</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${info.desc} Tampil dan bisa dijalankan langsung di bawah ini.</p>
+                                </div>
+                                <a href="${sosiometriUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl shadow transition flex items-center space-x-1.5 shrink-0" title="Buka di tab baru">
+                                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                                    <span>Buka Tab Baru</span>
+                                </a>
+                            </div>
+
+                            ${isSuperAdmin ? `
+                                <div class="space-y-2 pt-1 border-b border-slate-100 dark:border-slate-700 pb-3">
+                                    <div class="flex items-center space-x-2">
+                                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
+                                        <h4 class="font-bold text-slate-900 dark:text-white text-sm">Pengaturan Tautan Aplikasi Sosiometri (Khusus Super Admin):</h4>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <input type="text" id="assLinkInput_sosiometri" value="${sosiometriUrl}" placeholder="https://..." class="flex-1 px-4 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-navy-600">
+                                        <button onclick="saveAssessmentLink('sosiometri')" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center space-x-1.5 shrink-0">
+                                            <i data-lucide="save" class="w-4 h-4"></i>
+                                            <span>Simpan Link</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- Iframe Aplikasi Sosiometri: tampil dan bisa dijalankan langsung di dalam aplikasi -->
+                        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                            <iframe src="${sosiometriUrl}" 
+                                style="width: 100%; height: 85vh; border: 0; min-height: 600px;" 
+                                title="Aplikasi Sosiometri Pro" 
+                                allow="clipboard-read; clipboard-write; fullscreen; downloads"
+                                sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads">
+                            </iframe>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // === ASESMEN LAIN: TETAP LINK GOOGLE FORM ===
             return `
                 <div class="space-y-6 max-w-4xl">
                     <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
@@ -5668,11 +5734,11 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                                 <div class="md:col-span-2">
                                     <label class="block font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Supabase Project URL</label>
-                                    <input type="text" id="setSupabaseUrl" value="${(st.supabaseConfig && st.supabaseConfig.url) || SUPABASE_CONFIG.url || ''}" placeholder="https://xxxxxxxxxxxxx.supabase.co" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-mono">
+                                    <input type="text" id="setSupabaseUrl" autocomplete="off" value="${(st.supabaseConfig && st.supabaseConfig.url) || SUPABASE_CONFIG.url || ''}" placeholder="https://xxxxxxxxxxxxx.supabase.co" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-mono">
                                 </div>
                                 <div class="md:col-span-2">
                                     <label class="block font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Supabase Publishable Key (anon public)</label>
-                                    <input type="text" id="setSupabaseAnonKey" value="${(st.supabaseConfig && (st.supabaseConfig.publishableKey || st.supabaseConfig.anonKey)) || getApiKey(SUPABASE_CONFIG) || ''}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-mono">
+                                    <input type="text" id="setSupabaseAnonKey" autocomplete="off" value="${(st.supabaseConfig && (st.supabaseConfig.publishableKey || st.supabaseConfig.anonKey)) || getApiKey(SUPABASE_CONFIG) || ''}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-mono">
                                 </div>
                                 <div>
                                     <label class="block font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Record ID (Penyimpanan Data Sekolah)</label>
