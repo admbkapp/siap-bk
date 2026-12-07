@@ -120,8 +120,12 @@
             .flex.flex-wrap { min-width: max-content; }
         }
 
-        /* === MODAL RESPONSIVE DI HP === */
-        /* Semua modal-box (div dalam modal) jadi lebar fleksibel & bisa scroll di HP */
+        /* === MODAL RESPONSIVE: BISA SCROLL DI SEMUA UKURAN LAYAR === */
+        /* Semua modal-box jadi lebar fleksibel & bisa scroll naik-turun */
+        .fixed.inset-0 > div[class*="rounded-2xl"] {
+            max-height: 90vh !important;
+            overflow-y: auto !important;
+        }
         @media (max-width: 767px) {
             .fixed.inset-0 > div[class*="rounded-2xl"] {
                 max-width: 95vw !important;
@@ -581,8 +585,17 @@
                 isApplyingRemoteUpdate = false;
                 applyTheme();
                 if (appState.currentUser && typeof renderMainApp === 'function') {
-                    // Pakai safeRender agar re-render tidak mengganggu user yang sedang mengetik.
-                    safeRender(renderMainApp);
+                    // JANGAN re-render saat sinkron realtime otomatis (bukan dari tombol Tarik Data).
+                    // Re-render hanya jika user TIDAK sedang di halaman ini (showAlert = true),
+                    // atau jika module berubah. Ini mencegah tampilan "lompat ke atas" saat
+                    // data sinkron dari database.
+                    if (showAlert) {
+                        safeRender(renderMainApp);
+                    } else {
+                        // Sinkron otomatis: update data di latar belakang tanpa re-render.
+                        // User tetap melihat data yang sama, tidak terganggu.
+                        console.log('Data sinkron otomatis dari Supabase (tanpa re-render).');
+                    }
                 }
                 if (showAlert) alert('Data berhasil dimuat dari Supabase!');
             } catch (err) {
@@ -978,8 +991,47 @@
                     <button onclick="exportDataToWord('${mod}', 'all')" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow flex items-center space-x-1.5 transition" title="Cetak/Unduh Word seluruh data">
                         <i data-lucide="file-text" class="w-4 h-4"></i><span>Cetak Semua</span>
                     </button>
+                    ${selectedCount > 0 ? `
+                        <button onclick="deleteSelectedItems('${mod}')" class="px-3.5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-xl shadow flex items-center space-x-1.5 transition" title="Hapus data yang dicentang">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i><span>Hapus Terpilih (${selectedCount})</span>
+                        </button>
+                    ` : ''}
                 </div>
             `;
+        }
+
+        // Hapus semua data yang dicentang di modul tertentu
+        function deleteSelectedItems(mod) {
+            const set = getSelectedSet(mod);
+            if (set.size === 0) return;
+            if (!confirm('Yakin ingin menghapus ' + set.size + ' data yang dicentang? Tindakan ini tidak dapat dibatalkan.')) return;
+
+            if (mod === 'students') {
+                appState.students = appState.students.filter(s => !set.has(s.id));
+            } else if (mod === 'attendance') {
+                // Hapus siswa yang dicentang dari daftar (berdasarkan NISN)
+                appState.students = appState.students.filter(s => !set.has(s.nisn));
+            } else if (mod === 'violations') {
+                appState.violations = appState.violations.filter(v => !set.has(v.id));
+            } else if (mod === 'coaching') {
+                appState.guidance = appState.guidance.filter(g => !set.has(g.id));
+            } else if (mod === 'career') {
+                appState.career = appState.career.filter(c => !set.has(c.id));
+            } else if (mod === 'studentNotes') {
+                appState.studentNotes = appState.studentNotes.filter(n => !set.has(n.id));
+            } else if (mod === 'teacherNotes') {
+                appState.teacherNotes = appState.teacherNotes.filter(t => !set.has(t.id));
+            } else if (mod === 'servicePlanning') {
+                appState.servicePlans = appState.servicePlans.filter(sp => !set.has(sp.id));
+            } else if (mod === 'homeVisit') {
+                appState.homeVisits = appState.homeVisits.filter(h => !set.has(h.id));
+            } else if (mod === 'anecdote') {
+                appState.anecdotes = appState.anecdotes.filter(a => !set.has(a.id));
+            }
+
+            clearSelectedExportItems(mod);
+            saveState();
+            loadModule(currentModule, currentSubMenu);
         }
 
 
@@ -1146,6 +1198,7 @@
             timeStr: '',
             placeStr: '',
             agendaStr: '',
+            kesepakatanStr: '',
             parentName: '',
             studentName: '',
             studentNisn: '',
@@ -4617,9 +4670,11 @@
                                 <p class="pl-4 my-1.5">${letterFormData.agendaStr}</p>
                                 <p class="font-bold mt-2">B. Keputusan & Hasil Kesepakatan Bersama:</p>
                                 <div class="pl-4 space-y-1 font-medium">
-                                    <p>1. Para pihak menyepakati rencana tindak lanjut pendampingan belajar serta monitoring perilaku harian peserta didik baik di lingkungan sekolah maupun rumah.</p>
-                                    <p>2. Peserta didik menyatakan bersedia mengikuti pembinaan rutin secara kooperatif dan mematuhi seluruh tata tertib sekolah.</p>
-                                    <p>3. Guru Bimbingan Konseling dan Orang Tua/Wali akan melakukan komunikasi serta evaluasi berkala atas perkembangan peserta didik.</p>
+                                    ${(letterFormData.kesepakatanStr ? letterFormData.kesepakatanStr.split('\\n').map((line, i) => line.trim() ? `<p>${i + 1}. ${line}</p>` : '').join('') : `
+                                        <p>1. Para pihak menyepakati rencana tindak lanjut pendampingan belajar serta monitoring perilaku harian peserta didik baik di lingkungan sekolah maupun rumah.</p>
+                                        <p>2. Peserta didik menyatakan bersedia mengikuti pembinaan rutin secara kooperatif dan mematuhi seluruh tata tertib sekolah.</p>
+                                        <p>3. Guru Bimbingan Konseling dan Orang Tua/Wali akan melakukan komunikasi serta evaluasi berkala atas perkembangan peserta didik.</p>
+                                    `)}
                                 </div>
                                 <p class="mt-3">Demikian Berita Acara ini dibuat dan disahkan dengan penuh tanggung jawab untuk dipergunakan sebagaimana mestinya.</p>
                             </div>
@@ -4960,6 +5015,10 @@
                             <div>
                                 <label class="block font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Agenda / Alasan / Topik:</label>
                                 <input type="text" value="${letterFormData.agendaStr}" onchange="updateLetterForm('agendaStr', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-medium">
+                            </div>
+                            <div>
+                                <label class="block font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Keputusan & Hasil Kesepakatan (1 per baris):</label>
+                                <textarea rows="4" onchange="updateLetterForm('kesepakatanStr', this.value)" placeholder="1. Kesepakatan pertama...&#10;2. Kesepakatan kedua...&#10;3. Kesepakatan ketiga..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-medium text-xs">${letterFormData.kesepakatanStr || ''}</textarea>
                             </div>
                         </div>
                     </div>
