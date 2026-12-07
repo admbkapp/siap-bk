@@ -828,7 +828,7 @@
                 karirSmp: '#',
                 specializationPlacement: '#',
                 placementDistribution: '#',
-                generatorRpl: '#'
+                generatorRpl: 'https://admbkapp.github.io/gen-rpl/'
             },
             rplDocs: []
         };
@@ -5383,30 +5383,32 @@
         // --- RPL GENERATOR VIEW (link diisi Super Admin, tampil seperti sub menu lain) ---
         function renderRplGeneratorView() {
             const isSuperAdmin = appState.currentUser && appState.currentUser.role === 'Super Admin';
-            const currentUrl = (appState.rplLinks && appState.rplLinks.generatorRpl) || '#';
+            // Default URL: generator RPL di GitHub Pages
+            const DEFAULT_GEN_URL = 'https://admbkapp.github.io/gen-rpl/';
+            const currentUrl = (appState.rplLinks && appState.rplLinks.generatorRpl && appState.rplLinks.generatorRpl !== '#') ? appState.rplLinks.generatorRpl : DEFAULT_GEN_URL;
             return `
-                <div class="space-y-6 max-w-4xl">
-                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
-                        <div class="flex flex-wrap items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-4 gap-4">
+                <div class="space-y-4">
+                    <div class="bg-white dark:bg-slate-800 p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3 gap-3">
                             <div>
                                 <span class="px-3 py-1 bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-300 font-bold rounded-lg text-xs uppercase tracking-wider">Format RPL BK</span>
-                                <h3 class="text-xl font-bold text-slate-900 dark:text-white mt-2">Generator RPL</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tautan ke aplikasi Generator RPL (Rencana Pelaksanaan Layanan) yang dapat menghasilkan format RPL otomatis sesuai kebutuhan layanan BK.</p>
+                                <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">Generator RPL</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Generator RPL otomatis sesuai kurikulum BK. Tampil dan bisa dijalankan langsung di bawah ini.</p>
                             </div>
-                            <a href="${currentUrl}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 bg-navy-600 hover:bg-navy-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center space-x-2 shrink-0">
+                            <a href="${currentUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl shadow transition flex items-center space-x-1.5 shrink-0" title="Buka di tab baru">
                                 <i data-lucide="external-link" class="w-4 h-4"></i>
-                                <span>BUKA GENERATOR RPL</span>
+                                <span>Buka Tab Baru</span>
                             </a>
                         </div>
 
                         ${isSuperAdmin ? `
-                            <div class="space-y-3 pt-2">
+                            <div class="space-y-2 pt-1 border-b border-slate-100 dark:border-slate-700 pb-3">
                                 <div class="flex items-center space-x-2">
                                     <i data-lucide="shield-check" class="w-4 h-4 text-emerald-500"></i>
                                     <h4 class="font-bold text-slate-900 dark:text-white text-sm">Pengaturan Tautan Generator RPL (Khusus Super Admin):</h4>
                                 </div>
                                 <div class="flex items-center space-x-2">
-                                    <input type="text" id="rplGeneratorInput" value="${currentUrl === '#' ? '' : currentUrl}" placeholder="https://docs.google.com/... atau URL aplikasi generator" class="flex-1 px-4 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-navy-600">
+                                    <input type="text" id="rplGeneratorInput" value="${currentUrl}" placeholder="https://..." class="flex-1 px-4 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-navy-600">
                                     <button onclick="saveRplGeneratorLink()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center space-x-1.5 shrink-0">
                                         <i data-lucide="save" class="w-4 h-4"></i>
                                         <span>Simpan Link</span>
@@ -5414,6 +5416,16 @@
                                 </div>
                             </div>
                         ` : ''}
+                    </div>
+
+                    <!-- Iframe Generator RPL: tampil dan bisa dijalankan langsung di dalam aplikasi -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                        <iframe src="${currentUrl}" 
+                            style="width: 100%; height: 75vh; border: 0; min-height: 500px;" 
+                            title="Generator RPL" 
+                            allow="clipboard-read; clipboard-write; fullscreen"
+                            sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals allow-downloads">
+                        </iframe>
                     </div>
                 </div>
             `;
