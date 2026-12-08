@@ -1198,7 +1198,6 @@
             timeStr: '',
             placeStr: '',
             agendaStr: '',
-            kesepakatanStr: '',
             parentName: '',
             studentName: '',
             studentNisn: '',
@@ -4670,11 +4669,9 @@
                                 <p class="pl-4 my-1.5">${letterFormData.agendaStr}</p>
                                 <p class="font-bold mt-2">B. Keputusan & Hasil Kesepakatan Bersama:</p>
                                 <div class="pl-4 space-y-1 font-medium">
-                                    ${(letterFormData.kesepakatanStr ? letterFormData.kesepakatanStr.split('\\n').map((line, i) => line.trim() ? `<p>${i + 1}. ${line}</p>` : '').join('') : `
-                                        <p>1. Para pihak menyepakati rencana tindak lanjut pendampingan belajar serta monitoring perilaku harian peserta didik baik di lingkungan sekolah maupun rumah.</p>
-                                        <p>2. Peserta didik menyatakan bersedia mengikuti pembinaan rutin secara kooperatif dan mematuhi seluruh tata tertib sekolah.</p>
-                                        <p>3. Guru Bimbingan Konseling dan Orang Tua/Wali akan melakukan komunikasi serta evaluasi berkala atas perkembangan peserta didik.</p>
-                                    `)}
+                                    <p>1. Para pihak menyepakati rencana tindak lanjut pendampingan belajar serta monitoring perilaku harian peserta didik baik di lingkungan sekolah maupun rumah.</p>
+                                    <p>2. Peserta didik menyatakan bersedia mengikuti pembinaan rutin secara kooperatif dan mematuhi seluruh tata tertib sekolah.</p>
+                                    <p>3. Guru Bimbingan Konseling dan Orang Tua/Wali akan melakukan komunikasi serta evaluasi berkala atas perkembangan peserta didik.</p>
                                 </div>
                                 <p class="mt-3">Demikian Berita Acara ini dibuat dan disahkan dengan penuh tanggung jawab untuk dipergunakan sebagaimana mestinya.</p>
                             </div>
@@ -5015,10 +5012,6 @@
                             <div>
                                 <label class="block font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Agenda / Alasan / Topik:</label>
                                 <input type="text" value="${letterFormData.agendaStr}" onchange="updateLetterForm('agendaStr', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-medium">
-                            </div>
-                            <div>
-                                <label class="block font-semibold uppercase text-slate-600 dark:text-slate-400 mb-1">Keputusan & Hasil Kesepakatan (1 per baris):</label>
-                                <textarea rows="4" onchange="updateLetterForm('kesepakatanStr', this.value)" placeholder="1. Kesepakatan pertama...&#10;2. Kesepakatan kedua...&#10;3. Kesepakatan ketiga..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-medium text-xs">${letterFormData.kesepakatanStr || ''}</textarea>
                             </div>
                         </div>
                     </div>
